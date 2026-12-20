@@ -18,7 +18,9 @@ function formatAxeViolations(
 }
 
 test.describe('RiceLens E2E & Accessibility QA Suite', () => {
-  test('renders opening interface without console errors or horizontal overflow', async ({ page }) => {
+  test('renders 5-chapter storytelling homepage without console errors, overflow, or WCAG violations', async ({
+    page,
+  }) => {
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
 
@@ -34,10 +36,27 @@ test.describe('RiceLens E2E & Accessibility QA Suite', () => {
     }
 
     await expect(page.getByRole('heading', { name: 'RiceLens' })).toBeVisible();
+    await expect(page.getByText('It begins with a grain.')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Similar at first sight. Different by nature.' })).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'See beyond the surface.' })).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'Five varieties. Distinct identities.' })).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'Point. Scan. Identify.' })).toBeAttached();
+
+    // Verify interactive variety tab switching in Chapter 4
+    const arborioTab = page.getByRole('tab', { name: /Arborio/i });
+    await arborioTab.scrollIntoViewIfNeeded();
+    await arborioTab.click();
+    await expect(arborioTab).toHaveAttribute('aria-selected', 'true');
+
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
+
+    const axe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(axe.violations, formatAxeViolations(axe.violations)).toEqual([]);
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
