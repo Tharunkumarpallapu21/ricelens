@@ -79,3 +79,30 @@ def test_intake_yolo_and_invalid_masks(tmp_path):
     p.write_text("0 0.2 0.2 0.1 0.1")
     with pytest.raises(ValueError): polygon_mask(p,(100,96))
     with pytest.raises(ValueError): make_mask(tmp_path,{"annotation_format":"empty","annotation":"","label":"Basmati"},Image.new("RGB",(100,96)))
+
+def test_archive_inventory(tmp_path):
+    import zipfile
+    from acquire import stage
+    z=tmp_path/"publisher.zip"
+    with zipfile.ZipFile(z,"w") as f:
+        f.writestr("images/sample.jpg",b"fixture only")
+        f.writestr("labels/sample.txt",b"annotation candidate")
+        f.writestr("nested.zip",b"not auto-extracted")
+    out=tmp_path/"staged"
+    report=stage("zafar-trays",z,out)
+    assert report["image_file_count"]==1
+    assert report["annotation_candidate_count"]==1
+    assert not report["field_split_eligible"]
+    assert len(report["archive_sha256"])==64
+    assert (out/"inventory.csv").is_file()
+    with pytest.raises(FileExistsError): stage("zafar-trays",z,out)
+
+def test_archive_traversal_and_hash(tmp_path):
+    import zipfile
+    from acquire import stage
+    z=tmp_path/"bad.zip"
+    with zipfile.ZipFile(z,"w") as f: f.writestr("../escape.txt","unsafe")
+    with pytest.raises(ValueError,match="Unsafe"): stage("sethy-milled",z,tmp_path/"stage")
+    assert not (tmp_path/"stage").exists()
+    assert not (tmp_path/"escape.txt").exists()
+    with pytest.raises(ValueError,match="SHA-256"): stage("sethy-milled",z,tmp_path/"stage",expected_sha256="0"*64)

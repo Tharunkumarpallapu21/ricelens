@@ -13,6 +13,15 @@ Copy manifest.template.csv into the private dataset folder and fill one row per 
 ### Acquisition tools
 See DATA_SOURCES.md for verified publisher metadata and limitations. Download archives only from their publisher and inspect the contents before labelling. Public controlled data is not a substitute for an independent field test.
 
+### Stage the actual publisher archives
+
+Download the original ZIP files using the publisher pages in DATA_SOURCES.md. The archive endpoints could not be inspected from the development environment, so this tool intentionally takes local archive paths, not guessed URLs. If the publisher distributes multiple ZIPs, stage each independently using different output folders.
+
+    python machine-learning/v3/acquire.py --source zafar-trays --archive "PATH_TO_TRAY_ZIP" --out machine-learning/data/public_sources/zafar
+    python machine-learning/v3/acquire.py --source sethy-milled --archive "PATH_TO_MILLED_ZIP" --out machine-learning/data/public_sources/sethy
+
+The script safely extracts ZIPs, records SHA-256 and source information, inventories the actual files and folders, and leaves nested archives untouched. The report counts filenames, not verified decodable images or valid annotations. If a publisher checksum is available, pass --expected-sha256. Review source_report.json and inventory.csv before selecting a dataset adapter. Public sources are explicitly auxiliary-only until provenance and leakage have been checked; do not feed this inventory directly to train.py. Archive size and contents are not assumed.
+
 For local photos, open annotate.html in a modern browser (no server or upload required), paint rice foreground and export the matching PNG image and binary mask. It normalizes orientation and caps long edge at 1800 pixels; retain original photos separately. CVAT/Label Studio masks are also supported. Fill intake.template.csv with reviewed source paths and the verified metadata. annotation_format is png, yolo (normalized segmentation polygons, not detection boxes), or empty (only for manually reviewed non-rice); reviewed must be yes. For YOLO input, manually verify all polygons represent rice and align with the oriented image.
 
     python machine-learning/v3/intake.py --source-root machine-learning/data/field_raw --sheet machine-learning/data/field_raw/intake.csv --out machine-learning/data/field --allow-partial
