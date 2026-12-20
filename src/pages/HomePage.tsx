@@ -1,360 +1,305 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight, Camera, ScanLine, Upload } from 'lucide-react';
-import { GrainParticleField } from '@/components/GrainParticleField';
-import { MaskedHeadline } from '@/components/EditorialReveal';
-import { PaddyHorizonCanvas } from '@/components/ScrollStoryCanvas';
+import { CinematicHeadline } from '@/components/CinematicHeadline';
+import { ScrollVideoStage } from '@/components/ScrollVideoStage';
 
 gsap.registerPlugin(ScrollTrigger);
 
-interface FlagshipVariety {
-  id: string;
-  name: string;
-  origin: string;
-  morphology: string;
-  image: string;
-}
-
-const FLAGSHIP_VARIETIES: FlagshipVariety[] = [
-  {
-    id: 'arborio',
-    name: 'Arborio',
-    origin: 'Po Valley, Italy',
-    morphology: 'Short, broad kernel with a distinct opaque white chalky core.',
-    image: '/images/atlas/arborio-1.jpg',
-  },
-  {
-    id: 'basmati',
-    name: 'Basmati',
-    origin: 'Indo-Gangetic Plains',
-    morphology: 'Extra-long slender grain with high length-to-width ratio and tapered tip.',
-    image: '/images/atlas/basmati-1.jpg',
-  },
-  {
-    id: 'ipsala',
-    name: 'Ipsala',
-    origin: 'Thrace Region, Turkey',
-    morphology: 'Medium-bold translucent kernel with uniform rounded shoulders.',
-    image: '/images/atlas/ipsala-1.jpg',
-  },
-  {
-    id: 'jasmine',
-    name: 'Jasmine',
-    origin: 'Thailand / Southeast Asia',
-    morphology: 'Long, semi-translucent slender grain with gentle dorsal curvature.',
-    image: '/images/atlas/jasmine-1.jpg',
-  },
-  {
-    id: 'karacadag',
-    name: 'Karacadag',
-    origin: 'Southeastern Anatolia',
-    morphology: 'Compact, slightly amber-tinted highland grain with firm surface texture.',
-    image: '/images/atlas/karacadag-1.jpg',
-  },
-];
+const FIVE_VARIETIES = [
+  { id: 'arborio', name: 'Arborio', image: '/images/atlas/arborio-1.jpg' },
+  { id: 'basmati', name: 'Basmati', image: '/images/atlas/basmati-1.jpg' },
+  { id: 'ipsala', name: 'Ipsala', image: '/images/atlas/ipsala-1.jpg' },
+  { id: 'jasmine', name: 'Jasmine', image: '/images/atlas/jasmine-1.jpg' },
+  { id: 'karacadag', name: 'Karacadag', image: '/images/atlas/karacadag-1.jpg' },
+] as const;
 
 /**
- * Antigravity-inspired 5-chapter visual storytelling homepage.
- * Keeps Live camera & Upload photo immediately accessible above the fold
- * with full reduced-motion support and zero fabricated metrics.
+ * Phase 3 — Cinematic Refinement.
+ * Full-bleed opening under transparent floating nav, GSAP ScrollTrigger pinned
+ * desktop storytelling chapters, zero duplicate branding or redundant hero links,
+ * and immediate Live camera / Upload photo access.
  */
 export function HomePage() {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [activeVarietyIdx, setActiveVarietyIdx] = useState(1); // Basmati default
-  const activeVariety = FLAGSHIP_VARIETIES[activeVarietyIdx];
+  const [activeIdx, setActiveIdx] = useState(1); // Basmati default
+  const [heroTyped, setHeroTyped] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  });
+  const handleHeroComplete = useCallback(() => setHeroTyped(true), []);
+  const activeVariety = FIVE_VARIETIES[activeIdx];
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
-    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
+    const mm = gsap.matchMedia();
 
-    const ctx = gsap.context(() => {
-      gsap.utils.toArray<HTMLElement>('[data-story-reveal]').forEach((el) => {
+    mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
+      const macroSection = root.querySelector<HTMLElement>('[data-macro-section]');
+      const macroFrame = root.querySelector<HTMLElement>('[data-macro-frame]');
+      if (macroSection && macroFrame) {
         gsap.fromTo(
-          el,
-          { y: 28, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.85,
-            ease: 'power3.out',
-            scrollTrigger: {
-              trigger: el,
-              start: 'top 82%',
-              once: true,
-            },
-          },
-        );
-      });
-
-      const plate = root.querySelector<HTMLElement>('[data-macro-plate]');
-      if (plate) {
-        gsap.fromTo(
-          plate,
-          { scale: 1.08, clipPath: 'inset(8% 4% 8% 4% round 20px)' },
+          macroFrame,
+          { scale: 0.93, borderRadius: '28px' },
           {
             scale: 1,
-            clipPath: 'inset(0% 0% 0% 0% round 20px)',
+            borderRadius: '18px',
             ease: 'none',
             scrollTrigger: {
-              trigger: plate,
-              start: 'top 85%',
-              end: 'bottom 45%',
-              scrub: 0.6,
+              trigger: macroSection,
+              start: 'top top',
+              end: '+=60%',
+              pin: true,
+              scrub: 0.5,
+              anticipatePin: 1,
             },
           },
         );
       }
 
-      const scanBeam = root.querySelector<HTMLElement>('[data-cv-scan-beam]');
+      const scanSection = root.querySelector<HTMLElement>('[data-scan-section]');
+      const scanBeam = root.querySelector<HTMLElement>('[data-scan-beam]');
+      if (scanSection && scanBeam) {
+        gsap.fromTo(
+          scanBeam,
+          { top: '8%' },
+          {
+            top: '90%',
+            ease: 'none',
+            scrollTrigger: {
+              trigger: scanSection,
+              start: 'top top',
+              end: '+=55%',
+              pin: true,
+              scrub: 0.4,
+              anticipatePin: 1,
+            },
+          },
+        );
+      }
+    });
+
+    mm.add('(max-width: 1023px) and (prefers-reduced-motion: no-preference)', () => {
+      const scanBeam = root.querySelector<HTMLElement>('[data-scan-beam]');
       if (scanBeam) {
         gsap.fromTo(
           scanBeam,
-          { yPercent: 0 },
+          { top: '10%' },
           {
-            yPercent: 92,
+            top: '88%',
             ease: 'none',
             scrollTrigger: {
-              trigger: '[data-cv-stage]',
+              trigger: '[data-scan-section]',
               start: 'top 75%',
-              end: 'bottom 35%',
-              scrub: 0.5,
+              end: 'bottom 30%',
+              scrub: 0.4,
             },
           },
         );
       }
-    }, root);
+    });
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, []);
 
   return (
     <div ref={rootRef} className="overflow-x-clip">
-      {/* CHAPTER 1 — Cinematic Paddy-Field Introduction */}
-      <section className="relative min-h-[calc(100vh-60px)] flex items-center justify-center overflow-hidden">
-        <GrainParticleField variant="hero" />
-        <PaddyHorizonCanvas />
+      {/* 1. CINEMATIC PADDY-FIELD OPENING */}
+      <section className="relative min-h-screen flex items-center justify-center bg-[#080C0A] text-[#FFFFFF] overflow-hidden pt-16">
+        <div className="absolute inset-0">
+          <ScrollVideoStage
+            webmSrc="/videos/paddy-wind.webm"
+            mp4Src="/videos/paddy-wind.mp4"
+            posterSrc="/videos/paddy-wind-poster.jpg"
+            alt="Rice paddy field moving in the wind"
+            mode="ambient"
+          />
+          <div aria-hidden="true" className="absolute inset-0 bg-[#080C0A]/56" />
+        </div>
 
-        <div className="gv-container relative z-10 py-14 flex flex-col items-center text-center">
-          <p className="font-mono-tech text-[11.5px] uppercase tracking-[0.18em] text-[var(--text-muted)] m-0 mb-4">
-            It begins with a grain.
-          </p>
-
-          <MaskedHeadline
-            text="RiceLens"
+        <div className="gv-container relative z-10 py-16 flex flex-col items-center text-center">
+          <CinematicHeadline
+            text="It begins with a grain."
             as="h1"
-            delay={0.05}
-            className="font-display text-[clamp(3.25rem,8.5vw,6.75rem)] leading-[0.98] font-semibold tracking-[-0.045em] m-0"
+            immediate
+            charDelayMs={45}
+            onComplete={handleHeroComplete}
+            className="font-display text-[clamp(2.85rem,7.4vw,6.25rem)] leading-[1.01] font-semibold tracking-[-0.04em] text-[#FFFFFF] m-0 max-w-4xl"
           />
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3.5">
+          <div
+            className={[
+              'mt-10 flex flex-wrap items-center justify-center gap-3.5 transition-opacity duration-500',
+              heroTyped ? 'opacity-100' : 'opacity-0',
+            ].join(' ')}
+          >
             <Link
               to="/camera"
-              className="gv-btn-primary rounded-full px-7 py-3.5 min-h-[48px] text-[14.5px]"
+              className="inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 min-h-[48px] text-[14.5px] font-semibold bg-[#FFFFFF] text-[#080C0A] no-underline hover:bg-[#E8DFC8] hover:-translate-y-0.5 active:scale-[0.98] transition-[transform,background-color] duration-200"
             >
               <Camera size={16} strokeWidth={1.85} aria-hidden="true" />
               <span>Live camera</span>
             </Link>
             <Link
               to="/inspect"
-              className="gv-btn-secondary rounded-full px-7 py-3.5 min-h-[48px] text-[14.5px] bg-[var(--bg-surface)]/88 backdrop-blur-sm"
+              className="inline-flex items-center justify-center gap-2 rounded-full px-7 py-3.5 min-h-[48px] text-[14.5px] font-medium bg-[#080C0A]/70 text-[#FFFFFF] border border-[#DDE3DA]/30 no-underline hover:border-[#FFFFFF] hover:-translate-y-0.5 active:scale-[0.98] backdrop-blur-sm transition-[transform,border-color] duration-200"
             >
               <Upload size={16} strokeWidth={1.8} aria-hidden="true" />
               <span>Upload photo</span>
             </Link>
           </div>
-
-          <nav
-            aria-label="Secondary destinations"
-            className="mt-8 flex items-center gap-7 text-[14px] font-medium"
-          >
-            <Link
-              to="/varieties"
-              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] no-underline transition-colors"
-            >
-              Varieties
-            </Link>
-            <span className="w-1 h-1 rounded-full bg-[var(--border-default)]" aria-hidden="true" />
-            <Link
-              to="/history"
-              className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] no-underline transition-colors"
-            >
-              History
-            </Link>
-          </nav>
         </div>
       </section>
 
-      {/* CHAPTER 2 — Macro Rice Grain Transformation */}
-      <section className="py-20 md:py-28 border-t border-[var(--border-subtle)]">
-        <div className="gv-container grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div data-story-reveal className="lg:col-span-5 space-y-4">
-            <span className="gv-eyebrow block">02 · Macro Morphology</span>
-            <h2 className="font-display text-[clamp(2rem,4vw,3.1rem)] font-semibold leading-[1.06] tracking-[-0.035em] m-0">
-              Similar at first sight. Different by nature.
-            </h2>
-            <p className="text-[15.5px] leading-relaxed text-[var(--text-secondary)] m-0">
-              Length-to-width proportions, chalky endosperm cores, and surface translucency
-              separate cultivars that look identical to the unaided eye.
-            </p>
-          </div>
-
-          <div className="lg:col-span-7">
-            <div
-              data-macro-plate
-              className="relative aspect-[16/10] w-full overflow-hidden rounded-[20px] bg-[#080C0A] border border-[var(--border-subtle)] shadow-[var(--shadow-sm)]"
-            >
-              <img
-                src="/images/hero-specimen-plate.jpg"
-                alt="Macro studio plate of rice grain specimens"
-                loading="lazy"
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CHAPTER 3 — Computer Vision Scanning Animation */}
+      {/* 2. MACRO RICE GRAIN TRANSFORMATION (PINNED ON DESKTOP + SCROLL-SCRUBBED VIDEO) */}
       <section
-        data-cv-stage
-        className="py-20 md:py-28 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)]"
+        data-macro-section
+        className="min-h-screen py-20 md:py-24 flex items-center border-t border-[var(--border-subtle)] bg-[var(--bg-page)]"
       >
-        <div className="gv-container grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          <div className="lg:col-span-6 order-2 lg:order-1">
-            <div className="relative aspect-[4/3] w-full max-w-xl mx-auto overflow-hidden rounded-[20px] bg-[#080C0A] border border-[#DDE3DA]/15">
-              <img
-                src="/images/atlas/basmati-1.jpg"
-                alt="High-contrast optical scan view of a Basmati grain"
-                loading="lazy"
-                className="w-full h-full object-cover opacity-90"
-              />
+        <div className="gv-container w-full space-y-8">
+          <CinematicHeadline
+            text="Look closer."
+            as="h2"
+            className="font-display text-[clamp(2.4rem,5.5vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.04em] m-0"
+          />
 
-              {/* Optical reticle & scroll-scrubbed scan beam */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 flex items-center justify-center"
-              >
-                <div className="w-52 h-52 sm:w-64 sm:h-64 rounded-full border border-[#DDE3DA]/30 flex items-center justify-center">
-                  <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full border border-[#A3E635]/40" />
-                </div>
-              </div>
-
-              <div
-                data-cv-scan-beam
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-x-0 top-0 h-[2px]"
-                style={{
-                  background: 'linear-gradient(90deg, transparent, #A3E635 50%, transparent)',
-                  boxShadow: '0 0 18px 2px rgba(163, 230, 53, 0.55)',
-                }}
-              />
-
-              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[11.5px] font-mono-tech text-[#DDE3DA] bg-[#080C0A]/75 backdrop-blur-sm px-3.5 py-2 rounded-full border border-[#DDE3DA]/15">
-                <span className="inline-flex items-center gap-1.5">
-                  <ScanLine size={13} className="text-[#A3E635]" aria-hidden="true" />
-                  <span>Stage 1 Detector → Stage 2 CNN</span>
-                </span>
-                <span className="text-[#A3E635]">96×96 WebGL</span>
-              </div>
-            </div>
-          </div>
-
-          <div data-story-reveal className="lg:col-span-6 order-1 lg:order-2 space-y-5">
-            <span className="gv-eyebrow block">03 · Optical Inference</span>
-            <h2 className="font-display text-[clamp(2rem,4vw,3.1rem)] font-semibold leading-[1.06] tracking-[-0.035em] m-0">
-              See beyond the surface.
-            </h2>
-            <p className="text-[15.5px] leading-relaxed text-[var(--text-secondary)] m-0">
-              A dedicated rice-presence detector filters non-grain objects before a calibrated
-              convolutional network and open-set similarity gate evaluate cultivar identity directly
-              on your device.
-            </p>
+          <div
+            data-macro-frame
+            className="relative aspect-[16/9] max-h-[68vh] w-full overflow-hidden rounded-[20px] bg-[#080C0A] border border-[var(--border-subtle)]"
+          >
+            <ScrollVideoStage
+              webmSrc="/videos/rice-macro.webm"
+              mp4Src="/videos/rice-macro.mp4"
+              posterSrc="/videos/rice-macro-poster.jpg"
+              alt="Macro transformation across rice grain cultivars"
+              mode="scrub"
+              scrubTriggerSelector="[data-macro-section]"
+            />
           </div>
         </div>
       </section>
 
-      {/* CHAPTER 4 — Interactive Presentation of the Five Flagship Varieties */}
-      <section className="py-20 md:py-28 border-t border-[var(--border-subtle)]">
-        <div className="gv-container space-y-10">
-          <div data-story-reveal className="flex flex-wrap items-end justify-between gap-4">
-            <div className="space-y-2.5 max-w-xl">
-              <span className="gv-eyebrow block">04 · Reference Cultivars</span>
-              <h2 className="font-display text-[clamp(2rem,4vw,3.1rem)] font-semibold leading-[1.06] tracking-[-0.035em] m-0">
-                Five varieties. Distinct identities.
-              </h2>
-            </div>
+      {/* 3. FIVE RICE VARIETIES */}
+      <section className="min-h-[85vh] py-20 md:py-28 flex items-center border-t border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)]">
+        <div className="gv-container w-full space-y-10">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <CinematicHeadline
+              text="Every grain has an identity."
+              as="h2"
+              className="font-display text-[clamp(2.2rem,5vw,4rem)] leading-[1.04] font-semibold tracking-[-0.04em] m-0 max-w-3xl"
+            />
             <Link
               to="/varieties"
               className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-accent)] hover:underline no-underline"
             >
-              <span>Explore all 87 validated varieties</span>
+              <span>All 87 varieties</span>
               <ArrowRight size={14} aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-5 flex flex-col gap-2" role="tablist" aria-label="Five flagship rice varieties">
-              {FLAGSHIP_VARIETIES.map((v, idx) => {
-                const selected = idx === activeVarietyIdx;
-                return (
-                  <button
-                    key={v.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => setActiveVarietyIdx(idx)}
-                    className={[
-                      'w-full text-left px-5 py-4 rounded-[14px] border transition-colors cursor-pointer',
-                      selected
-                        ? 'bg-[var(--bg-surface)] border-[var(--border-strong)] shadow-[var(--shadow-xs)]'
-                        : 'bg-transparent border-[var(--border-subtle)] hover:border-[var(--border-default)]',
-                    ].join(' ')}
-                  >
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="font-display text-[19px] font-semibold text-[var(--text-primary)]">
-                        {v.name}
-                      </span>
-                      <span className="font-mono-tech text-[11.5px] text-[var(--text-muted)]">
-                        {v.origin}
-                      </span>
-                    </div>
-                    {selected && (
-                      <p className="text-[13.5px] text-[var(--text-secondary)] m-0 mt-1.5 leading-relaxed">
-                        {v.morphology}
-                      </p>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
+          <div role="tablist" aria-label="Five rice varieties" className="flex flex-wrap gap-2.5">
+            {FIVE_VARIETIES.map((v, idx) => {
+              const selected = idx === activeIdx;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveIdx(idx)}
+                  className={[
+                    'px-5 py-2.5 rounded-full text-[14px] font-medium border cursor-pointer',
+                    selected
+                      ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)]'
+                      : 'bg-[var(--bg-surface)] text-[var(--text-primary)] border-[var(--border-default)] hover:border-[var(--border-strong)]',
+                  ].join(' ')}
+                >
+                  {v.name}
+                </button>
+              );
+            })}
+          </div>
 
-            <div className="lg:col-span-7">
-              <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[20px] bg-[#080C0A] border border-[var(--border-subtle)]">
-                <img
-                  key={activeVariety.id}
-                  src={activeVariety.image}
-                  alt={`${activeVariety.name} macro grain specimen`}
-                  className="w-full h-full object-cover transition-opacity duration-300"
-                />
+          <div className="relative aspect-[16/9] max-h-[60vh] w-full overflow-hidden rounded-[20px] bg-[#080C0A] border border-[var(--border-subtle)]">
+            <img
+              key={activeVariety.id}
+              src={activeVariety.image}
+              alt={`${activeVariety.name} macro grain specimen`}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 4. ILLUSTRATIVE AI SCANNING STAGE (PINNED ON DESKTOP) */}
+      <section
+        data-scan-section
+        className="min-h-screen py-20 md:py-24 flex items-center bg-[#080C0A] text-[#FFFFFF] border-t border-[#DDE3DA]/12"
+      >
+        <div className="gv-container w-full grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-5">
+            <CinematicHeadline
+              text="See beyond the surface."
+              as="h2"
+              className="font-display text-[clamp(2.2rem,5vw,4rem)] leading-[1.04] font-semibold tracking-[-0.04em] text-[#FFFFFF] m-0"
+            />
+          </div>
+
+          <div className="lg:col-span-7">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-[#111310] border border-[#DDE3DA]/18">
+              <img
+                src="/images/atlas/basmati-2.jpg"
+                alt="Illustrative optical scan of a Basmati rice grain"
+                loading="lazy"
+                className="w-full h-full object-cover opacity-90"
+              />
+
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center"
+              >
+                <div className="w-56 h-56 sm:w-72 sm:h-72 rounded-full border border-[#DDE3DA]/28 flex items-center justify-center">
+                  <div className="w-40 h-40 sm:w-48 sm:h-48 rounded-full border border-[#A3E635]/45" />
+                </div>
+              </div>
+
+              <div
+                data-scan-beam
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 h-[2px]"
+                style={{
+                  top: '8%',
+                  background: 'linear-gradient(90deg, transparent, #A3E635 50%, transparent)',
+                  boxShadow: '0 0 18px 2px rgba(163, 230, 53, 0.6)',
+                }}
+              />
+
+              <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[11.5px] font-mono-tech text-[#DDE3DA] bg-[#080C0A]/80 px-4 py-2 rounded-full border border-[#DDE3DA]/15">
+                <span className="inline-flex items-center gap-1.5">
+                  <ScanLine size={13} className="text-[#A3E635]" aria-hidden="true" />
+                  <span>Illustrative visualization</span>
+                </span>
+                <span className="text-[#A3E635]">Live inference below</span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* CHAPTER 5 — Functional Scanner Introduction */}
-      <section className="py-20 md:py-28 border-t border-[var(--border-subtle)] bg-[var(--bg-surface-subtle)]">
-        <div data-story-reveal className="gv-container text-center max-w-2xl mx-auto space-y-6">
-          <span className="gv-eyebrow block">05 · Ready On Device</span>
-          <h2 className="font-display text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[1.02] tracking-[-0.04em] m-0">
-            Point. Scan. Identify.
-          </h2>
-          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
+      {/* 5. FUNCTIONAL SCANNER TRANSITION */}
+      <section className="py-24 md:py-32 border-t border-[var(--border-subtle)] bg-[var(--bg-page)]">
+        <div className="gv-container text-center max-w-2xl mx-auto space-y-8">
+          <CinematicHeadline
+            text="Point. Scan. Identify."
+            as="h2"
+            className="font-display text-[clamp(2.4rem,5.5vw,4.25rem)] leading-[1.02] font-semibold tracking-[-0.04em] m-0"
+          />
+
+          <div className="flex flex-wrap items-center justify-center gap-3.5">
             <Link
               to="/camera"
               className="gv-btn-primary rounded-full px-7 py-3.5 min-h-[48px] text-[14.5px]"

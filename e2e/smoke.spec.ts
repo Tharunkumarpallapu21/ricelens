@@ -30,20 +30,19 @@ test.describe('RiceLens E2E & Accessibility QA Suite', () => {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto('/', { waitUntil: 'networkidle' });
-    const skipBtn = page.getByRole('button', { name: /skip/i });
-    if (await skipBtn.isVisible().catch(() => false)) {
-      await skipBtn.click();
-    }
 
-    await expect(page.getByRole('heading', { name: 'RiceLens' })).toBeVisible();
-    await expect(page.getByText('It begins with a grain.')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Similar at first sight. Different by nature.' })).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'It begins with a grain.' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Look closer.' })).toBeAttached();
+    await expect(page.getByRole('heading', { name: 'Every grain has an identity.' })).toBeAttached();
     await expect(page.getByRole('heading', { name: 'See beyond the surface.' })).toBeAttached();
-    await expect(page.getByRole('heading', { name: 'Five varieties. Distinct identities.' })).toBeAttached();
     await expect(page.getByRole('heading', { name: 'Point. Scan. Identify.' })).toBeAttached();
 
-    // Verify interactive variety tab switching in Chapter 4
-    const arborioTab = page.getByRole('tab', { name: /Arborio/i });
+    // Verify immediate scanner access above the fold
+    await expect(page.locator('#main-content').getByRole('link', { name: 'Live camera' }).first()).toBeVisible();
+    await expect(page.locator('#main-content').getByRole('link', { name: 'Upload photo' }).first()).toBeVisible();
+
+    // Verify interactive five-variety tab switching
+    const arborioTab = page.getByRole('tab', { name: 'Arborio' });
     await arborioTab.scrollIntoViewIfNeeded();
     await arborioTab.click();
     await expect(arborioTab).toHaveAttribute('aria-selected', 'true');

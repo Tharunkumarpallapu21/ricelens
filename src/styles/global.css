@@ -110,6 +110,11 @@
   .gv-btn-primary:hover:not(:disabled) {
     background-color: var(--btn-primary-hover);
     border-color: var(--btn-primary-hover);
+    transform: translateY(-1px);
+  }
+
+  .gv-btn-primary:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .gv-btn-primary:disabled {
@@ -134,12 +139,18 @@
     text-decoration: none;
     transition:
       background-color var(--transition-fast),
-      border-color var(--transition-fast);
+      border-color var(--transition-fast),
+      transform var(--transition-fast);
   }
 
   .gv-btn-secondary:hover:not(:disabled) {
     background-color: var(--btn-secondary-hover);
     border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
+
+  .gv-btn-secondary:active:not(:disabled) {
+    transform: scale(0.98);
   }
 
   .gv-btn-secondary:disabled {

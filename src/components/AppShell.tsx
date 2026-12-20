@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
+import { DesktopCursorLens } from '@/components/DesktopCursorLens';
 import { useTheme } from '@/app/ThemeContext';
 import { MOTION_EASE, MOTION_SPRING } from '@/utils/motion';
 
@@ -17,6 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   const isFullOpticalCamera = location.pathname === '/camera';
+  const isHome = location.pathname === '/';
 
   useEffect(() => {
     setMobileOpen(false);
@@ -36,40 +38,46 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-page)] text-[var(--text-primary)]">
+      <DesktopCursorLens />
+
       <a href="#main-content" className="gv-skip-link">
         Skip to main content
       </a>
 
-      <header
-        className="sticky top-0 z-40 border-b border-[var(--border-subtle)] bg-[var(--bg-header)] backdrop-blur-md"
-        style={{ height: 'var(--header-height)' }}
-      >
-        <div className="gv-container h-full flex items-center justify-between gap-4">
+      {/* Transparent Floating Navigation Capsule */}
+      <header className="fixed top-3.5 inset-x-0 z-40 pointer-events-none px-4">
+        <div className="mx-auto max-w-4xl pointer-events-auto rounded-full border border-[var(--border-subtle)] bg-[var(--bg-header)] backdrop-blur-md shadow-[var(--shadow-sm)] px-4 sm:px-5 h-12 flex items-center justify-between gap-4">
           <Link
             to="/"
             className="flex items-center gap-2 no-underline text-[var(--text-primary)] shrink-0"
             aria-label="RiceLens Home"
           >
-            <svg width="16" height="20" viewBox="0 0 14 18" fill="none" aria-hidden="true">
-              <path
+            <svg width="15" height="19" viewBox="0 0 14 18" fill="none" aria-hidden="true">
+              <motion.path
                 d="M7 1C10.8 4.2 12 8.2 12 10.6C12 14.1 9.8 17 7 17C4.2 17 2 14.1 2 10.6C2 8.2 3.2 4.2 7 1Z"
                 fill="var(--color-forest)"
+                initial={{ opacity: 0.4, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.55, ease: MOTION_EASE.editorial }}
               />
-              <path
+              <motion.path
                 d="M7 3.6C8.2 6.8 8.2 11.4 7 14.5"
                 stroke="var(--color-gold)"
                 strokeWidth="1.25"
                 strokeLinecap="round"
+                initial={{ pathLength: 0 }}
+                animate={{ pathLength: 1 }}
+                transition={{ duration: 0.7, delay: 0.1, ease: MOTION_EASE.editorial }}
               />
             </svg>
-            <span className="font-display text-[20px] font-semibold tracking-[-0.035em]">
+            <span className="font-display text-[18px] font-semibold tracking-[-0.035em]">
               RiceLens
             </span>
           </Link>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1 lg:gap-2"
+            className="hidden md:flex items-center gap-1"
           >
             {NAV_ITEMS.map((item) => (
               <NavLink
@@ -77,7 +85,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 to={item.to}
                 className={({ isActive }) =>
                   [
-                    'relative px-3.5 py-2 text-[13.5px] font-medium no-underline whitespace-nowrap rounded-full',
+                    'relative px-3 py-1.5 text-[13px] font-medium no-underline whitespace-nowrap rounded-full',
                     isActive
                       ? 'text-[var(--text-primary)] font-semibold'
                       : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]',
@@ -92,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         layoutId="rl-nav-indicator"
                         transition={MOTION_SPRING.nav}
                         aria-hidden="true"
-                        className="absolute inset-x-3 bottom-0.5 h-[2px]"
+                        className="absolute inset-x-2.5 bottom-0.5 h-[2px]"
                         style={{ backgroundColor: 'var(--color-forest)' }}
                       />
                     )}
@@ -102,25 +110,25 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
-              className="gv-btn-ghost h-9 w-9 p-0 border border-[var(--border-subtle)] rounded-full"
+              className="gv-btn-ghost h-8 w-8 p-0 border border-[var(--border-subtle)] rounded-full"
               aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
             >
-              {theme === 'light' ? <Moon size={15} /> : <Sun size={15} />}
+              {theme === 'light' ? <Moon size={14} /> : <Sun size={14} />}
             </button>
 
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className="md:hidden gv-btn-ghost h-9 w-9 p-0 border border-[var(--border-subtle)] rounded-full"
+              className="md:hidden gv-btn-ghost h-8 w-8 p-0 border border-[var(--border-subtle)] rounded-full"
               aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={mobileOpen}
               aria-controls="mobile-nav-drawer"
             >
-              {mobileOpen ? <X size={16} /> : <Menu size={16} />}
+              {mobileOpen ? <X size={15} /> : <Menu size={15} />}
             </button>
           </div>
         </div>
@@ -134,9 +142,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.2, ease: MOTION_EASE.editorial }}
-              className="md:hidden border-b border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)]"
+              className="md:hidden mx-auto max-w-4xl mt-2 pointer-events-auto rounded-2xl border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-sm)] overflow-hidden"
             >
-              <div className="gv-container py-2 flex flex-col">
+              <div className="px-4 py-1.5 flex flex-col">
                 {NAV_ITEMS.map((item) => (
                   <NavLink
                     key={item.to}
@@ -159,7 +167,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </AnimatePresence>
       </header>
 
-      <main id="main-content" className="flex-1 flex flex-col overflow-x-clip">
+      <main
+        id="main-content"
+        className={`flex-1 flex flex-col overflow-x-clip ${isHome ? '' : 'pt-16'}`}
+      >
         {children}
       </main>
     </div>

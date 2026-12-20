@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { ThemeProvider } from '@/app/ThemeContext';
 import { AppShell } from '@/components/AppShell';
-import { BrandIntro } from '@/components/BrandIntro';
 import { InferenceErrorBoundary } from '@/components/InferenceErrorBoundary';
 import { HomePage } from '@/pages/HomePage';
 import { MOTION_EASE } from '@/utils/motion';
@@ -90,7 +89,6 @@ export function App() {
     <MotionConfig reducedMotion="user">
       <ThemeProvider>
         <BrowserRouter>
-          <BrandIntro />
           <AppShell>
             <AnimatedRoutes />
           </AppShell>
