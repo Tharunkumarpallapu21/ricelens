@@ -51,3 +51,31 @@ def test_manifest_group_leakage(tmp_path):
     with path.open("w",newline="") as f:
         writer=csv.DictWriter(f,fieldnames=FIELDS); writer.writeheader();writer.writerows(rows)
     with pytest.raises(ValueError,match="Split leakage"): validate(tmp_path,path)
+
+def test_intake_reviewed_partial(tmp_path):
+    from intake import intake, INPUT_FIELDS
+    src=tmp_path/"raw";src.mkdir()
+    Image.fromarray(np.full((96,100,3),70,np.uint8)).save(src/"floor.png")
+    sheet=src/"intake.csv"
+    row=dict(image="floor.png",annotation="",annotation_format="empty",label="non_rice",
+             lot_id="scene1",session_id="session1",device_id="device1",split="train",
+             source="unit fixture",license="test",unknown_variety="",reviewed="yes")
+    with sheet.open("w",newline="") as stream:
+        writer=csv.DictWriter(stream,fieldnames=INPUT_FIELDS);writer.writeheader();writer.writerow(row)
+    output=tmp_path/"field"
+    r=intake(src,sheet,output,allow_partial=True)
+    assert r["images"]==1 and not r["complete_label_coverage"]
+    assert (output/"manifest.csv").is_file()
+    assert not np.asarray(Image.open(next((output/"masks").glob("*.png")))).any()
+    with pytest.raises(FileExistsError): intake(src,sheet,output,True)
+    with pytest.raises(ValueError): intake(src,sheet,tmp_path/"full",False)
+    assert not (tmp_path/"full").exists()
+
+def test_intake_yolo_and_invalid_masks(tmp_path):
+    from intake import polygon_mask, make_mask
+    p=tmp_path/"grain.txt";p.write_text("0 0.1 0.1 0.4 0.1 0.4 0.4 0.1 0.4")
+    m=np.asarray(polygon_mask(p,(100,96)))
+    assert set(np.unique(m))=={0,255}
+    p.write_text("0 0.2 0.2 0.1 0.1")
+    with pytest.raises(ValueError): polygon_mask(p,(100,96))
+    with pytest.raises(ValueError): make_mask(tmp_path,{"annotation_format":"empty","annotation":"","label":"Basmati"},Image.new("RGB",(100,96)))

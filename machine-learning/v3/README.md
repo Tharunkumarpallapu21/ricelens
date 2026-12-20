@@ -10,6 +10,15 @@ Use CVAT or Label Studio to annotate rice foreground (binary PNG mask, pixel 255
 
 Copy manifest.template.csv into the private dataset folder and fill one row per image. Paths relative to --root; label is Arborio, Basmati, Ipsala, Jasmine, Karacadag, unknown or non_rice. Unknown requires its actual cultivar in unknown_variety. source/license identify provenance and usage permission. Assign lot_id (physical lot or negative scene group), session_id and device_id without reuse across splits. Use distinct unknown cultivar identities across splits. The validator rejects exact decoded duplicates and cross-split group reuse; near-duplicates still require manual audit.
 
+### Acquisition tools
+See DATA_SOURCES.md for verified publisher metadata and limitations. Download archives only from their publisher and inspect the contents before labelling. Public controlled data is not a substitute for an independent field test.
+
+For local photos, open annotate.html in a modern browser (no server or upload required), paint rice foreground and export the matching PNG image and binary mask. It normalizes orientation and caps long edge at 1800 pixels; retain original photos separately. CVAT/Label Studio masks are also supported. Fill intake.template.csv with reviewed source paths and the verified metadata. annotation_format is png, yolo (normalized segmentation polygons, not detection boxes), or empty (only for manually reviewed non-rice); reviewed must be yes. For YOLO input, manually verify all polygons represent rice and align with the oriented image.
+
+    python machine-learning/v3/intake.py --source-root machine-learning/data/field_raw --sheet machine-learning/data/field_raw/intake.csv --out machine-learning/data/field --allow-partial
+
+The command stages normalized PNG pairs and generates manifest.csv and intake_report.json, rejects duplicate images and group leakage, and does not overwrite an existing dataset. Use a new output folder for subsequent imports, and re-stage the combined intake sheet to detect cross-batch leakage. --allow-partial is for pilot collection only; the existing training validator still requires all split labels. Remove --allow-partial for full validation.
+
 ## 2–3. Segmentation and grain extraction
 vision.py uses aspect-preserving 192x192 letterboxing and masks. train.py learns a lightweight supervised semantic segmenter from human annotations. Isolated connected regions can be extracted for inspection; dense/touching grains may remain joined. The candidate classifier uses the masked bulk crop, not unvalidated majority votes across touching kernels. Instance-level extraction/aggregation remains a separate experiment.
 

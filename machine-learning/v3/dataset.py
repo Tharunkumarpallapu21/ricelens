@@ -31,7 +31,7 @@ def load_pair(root, row):
         raise ValueError(f"Mask disagrees with label: {row['image']}")
     return rgb, mask
 
-def validate(root, manifest):
+def validate(root, manifest, require_complete=True):
     root = Path(root)
     with Path(manifest).open(newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
@@ -66,11 +66,12 @@ def validate(root, manifest):
             raise ValueError(f"Duplicate decoded image: {r['image']}")
         hashes.add(digest)
         counts[r["split"]][r["label"]] += 1
-    for split in SPLITS:
-        required = (*CLASSES, "non_rice") if split == "train" else LABELS
-        for label in required:
-            if counts[split][label] == 0:
-                raise ValueError(f"No {label} images in {split}")
+    if require_complete:
+        for split in SPLITS:
+            required = (*CLASSES, "non_rice") if split == "train" else LABELS
+            for label in required:
+                if counts[split][label] == 0:
+                    raise ValueError(f"No {label} images in {split}")
     return rows, counts
 
 if __name__ == "__main__":
