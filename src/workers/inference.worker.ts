@@ -1,4 +1,5 @@
 import * as tf from '@tensorflow/tfjs';
+import { validateInferenceMetadata, readPresenceScore, validateProbabilities, validateEmbedding, validateOodOutput } from '@/utils/inferenceGuards';
 import type { ModelMetadata } from '@/types/grainvision';
 import { computeFreeEnergy, softmaxWithTemperature } from '@/utils/ood';
 
@@ -102,7 +103,7 @@ function post(msg: WorkerResponse): void {
 }
 
 async function handleInit(id: number, metadataUrl = '/models/metadata.json'): Promise<void> {
-  if (classifierModel && metadata) {
+  if (detectorModel && classifierModel && embeddingModel && metadata) {
     post({ id, type: 'ready', metadata, backend: activeBackend });
     return;
   }
@@ -116,6 +117,7 @@ async function handleInit(id: number, metadataUrl = '/models/metadata.json'): Pr
     throw new Error(`Model metadata unavailable (HTTP ${metaResp.status}).`);
   }
   const loadedMeta = (await metaResp.json()) as ModelMetadata;
+  validateInferenceMetadata(loadedMeta);
 
   if (loadedMeta.detectorUrl) {
     post({ id, type: 'progress', fraction: 0.28, label: 'Loading rice-presence detector' });
@@ -147,14 +149,15 @@ async function handleInit(id: number, metadataUrl = '/models/metadata.json'): Pr
     }
   }
 
+  if (!detectorModel || !embeddingModel) throw new Error('Required recognition models unavailable.');
   post({ id, type: 'progress', fraction: 0.92, label: 'Warming up neural graphs' });
   const [h, w, c] = loadedMeta.inputShape;
   tf.tidy(() => {
     const dummy = tf.zeros([1, h, w, c]);
     if (detectorModel) {
-      (detectorModel.predict(dummy) as tf.Tensor).dataSync();
+      readPresenceScore((detectorModel.predict(dummy) as tf.Tensor).dataSync());
     }
-    (classifierModel!.predict(dummy) as tf.Tensor).dataSync();
+    validateProbabilities((classifierModel!.predict(dummy) as tf.Tensor).dataSync(), loadedMeta.classes.length);
   });
 
   metadata = loadedMeta;
@@ -163,7 +166,8 @@ async function handleInit(id: number, metadataUrl = '/models/metadata.json'): Pr
 }
 
 async function handleClassify(id: number, bitmap: ImageBitmap): Promise<void> {
-  if (!classifierModel || !metadata) {
+  if (!classifierModel || !detectorModel || !embeddingModel || !metadata) {
+    bitmap.close();
     throw new Error('Worker models are not initialized.');
   }
 
@@ -178,12 +182,9 @@ async function handleClassify(id: number, bitmap: ImageBitmap): Promise<void> {
     inputTensor = bitmapToTensor(bitmap, metadata.inputShape, divisor);
 
     // Stage 1: Dedicated Rice-Presence Detector
-    let ricePresenceScore = 1.0;
     const riceThreshold = metadata.ricePresenceThreshold ?? 0.65;
-    if (detectorModel) {
-      detTensor = detectorModel.predict(inputTensor) as tf.Tensor;
-      ricePresenceScore = (await detTensor.data())[0] ?? 0;
-    }
+    detTensor = detectorModel.predict(inputTensor) as tf.Tensor;
+    const ricePresenceScore = readPresenceScore(await detTensor.data());
     const stage1Ms = performance.now() - t0;
 
     if (ricePresenceScore < riceThreshold) {
@@ -202,7 +203,7 @@ async function handleClassify(id: number, bitmap: ImageBitmap): Promise<void> {
 
     // Stage 2: Embedding + Pre-Softmax Logits + Energy Score + Cosine-Similarity OOD
     const T = metadata.temperature ?? 0.6229;
-    let maxCosineSimilarity = 1.0;
+    let maxCosineSimilarity = -1;
     let energyScore: number | undefined;
     let calibratedProbs: number[] | null = null;
 
@@ -215,6 +216,7 @@ async function handleClassify(id: number, bitmap: ImageBitmap): Promise<void> {
         metadata.classCentroids.length === metadata.classes.length
       ) {
         const rawEmb = await embTensor.data();
+        validateEmbedding(rawEmb, metadata.classCentroids[0].length);
         const normEmb = l2Normalize(rawEmb as Float32Array);
         maxCosineSimilarity = -1;
         for (let c = 0; c < metadata.classCentroids.length; c++) {
@@ -242,9 +244,12 @@ async function handleClassify(id: number, bitmap: ImageBitmap): Promise<void> {
     if (!calibratedProbs) {
       predTensor = classifierModel.predict(inputTensor) as tf.Tensor;
       const rawProbs = Array.from(await predTensor.data());
+      validateProbabilities(rawProbs, metadata.classes.length);
       calibratedProbs = applyTemperatureCalibration(rawProbs, T);
     }
 
+    validateProbabilities(calibratedProbs, metadata.classes.length);
+    validateOodOutput(maxCosineSimilarity, energyScore, metadata.energyThreshold);
     post({
       id,
       type: 'result',
