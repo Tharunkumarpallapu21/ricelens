@@ -19,19 +19,16 @@ import { MOTION_EASE } from '@/utils/motion';
 import { Top5ConfidenceChart } from '@/components/Top5ConfidenceChart';
 import type { InferenceResult } from '@/types/grainvision';
 
-const EMA_ALPHA = 0.45;
-
 export function LiveCameraPage() {
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
   const busyRef = useRef(false);
-  const emaProbsRef = useRef<number[] | null>(null);
-  const lastImgRef = useRef<HTMLImageElement | null>(null);
+  const lastImgRef = useRef<{ id: string; image: HTMLImageElement } | null>(null);
+  const streamGeneration = useRef(0);
   const lastAnnouncedKeyRef = useRef<string>('');
   const candidateStreakRef = useRef<{ variety: string; count: number }>({ variety: '', count: 0 });
-  const lockedVarietyRef = useRef<string | null>(null);
 
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
   const [status, setStatus] = useState<'starting' | 'active' | 'paused' | 'error'>('starting');
@@ -39,7 +36,6 @@ export function LiveCameraPage() {
   const [modelReadyLabel, setModelReadyLabel] = useState<string>('Loading models…');
   const [liveResult, setLiveResult] = useState<InferenceResult | null>(null);
   const [stabilizedVariety, setStabilizedVariety] = useState<string | null>(null);
-  const [stabilizedConfidence, setStabilizedConfidence] = useState<number>(0);
   const [capturedSnapshotUrl, setCapturedSnapshotUrl] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [liveAnnouncement, setLiveAnnouncement] = useState<string>('');
@@ -49,7 +45,9 @@ export function LiveCameraPage() {
       window.clearInterval(timerRef.current);
       timerRef.current = null;
     }
-    busyRef.current = false;
+    streamGeneration.current += 1;
+    lastImgRef.current = null;
+    candidateStreakRef.current = { variety: '', count: 0 };
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
@@ -62,13 +60,13 @@ export function LiveCameraPage() {
   const startStream = useCallback(
     async (targetFacing: 'environment' | 'user') => {
       stopStream();
+      const generation = streamGeneration.current;
       setStatus('starting');
       setErrorMsg(null);
       setCapturedSnapshotUrl(null);
       setSavedId(null);
       setLiveResult(null);
       setStabilizedVariety(null);
-      emaProbsRef.current = null;
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setStatus('error');
@@ -85,11 +83,15 @@ export function LiveCameraPage() {
           },
           audio: false,
         });
+        if (generation !== streamGeneration.current) {
+          stream.getTracks().forEach(t => t.stop());
+          return;
+        }
         streamRef.current = stream;
         setFacing(targetFacing);
         setStatus('active');
         requestAnimationFrame(() => {
-          if (videoRef.current && streamRef.current) {
+          if (generation === streamGeneration.current && videoRef.current && streamRef.current) {
             videoRef.current.srcObject = streamRef.current;
             void videoRef.current.play().catch(() => {
               // muted + playsInline handles autoplay
@@ -97,6 +99,7 @@ export function LiveCameraPage() {
           }
         });
       } catch (err) {
+        if (generation !== streamGeneration.current) return;
         setStatus('error');
         if (err instanceof DOMException && err.name === 'NotAllowedError') {
           setErrorMsg('Camera permission denied. Allow camera access or upload a photograph.');
@@ -117,7 +120,7 @@ export function LiveCameraPage() {
     };
   }, [startStream, stopStream]);
 
-  // Continuous CNN inference + immediate non-rice rejection + EMA prediction stabilization
+  // Continuous CNN inference; require two matching identified frames before saving.
   useEffect(() => {
     if (status !== 'active') {
       if (timerRef.current !== null) {
@@ -128,14 +131,15 @@ export function LiveCameraPage() {
     }
 
     let cancelled = false;
+    const generation = streamGeneration.current;
     const step = async () => {
-      if (cancelled || busyRef.current) return;
+      if (cancelled || generation !== streamGeneration.current || busyRef.current) return;
       const video = videoRef.current;
       if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
 
       busyRef.current = true;
       try {
-        const meta = await modelService.ensureLoaded((p) => {
+        await modelService.ensureLoaded((p) => {
           if (!cancelled) setModelReadyLabel(p.label);
         });
         if (!cancelled) setModelReadyLabel('');
@@ -157,23 +161,20 @@ export function LiveCameraPage() {
           el.onerror = () => reject(new Error('Frame decode failed'));
           el.src = dataUrl;
         });
-        if (cancelled) return;
-
-        lastImgRef.current = img;
+        if (cancelled || generation !== streamGeneration.current) return;
         const res = await modelService.classifyImage(
           img,
           { name: `ricelens-cam-${Date.now()}.jpg`, size: Math.round(dataUrl.length * 0.75), type: 'image/jpeg' },
           { computeGradCam: false },
         );
-        if (cancelled) return;
+        if (cancelled || generation !== streamGeneration.current) return;
+        lastImgRef.current = { id: res.id, image: img };
+        setErrorMsg(null);
 
         // Immediate stale-result removal on non-rice / unsuitable / unknown
         if (res.outcome === 'no_rice_detected' || res.outcome === 'unsuitable_image' || res.outcome === 'unknown_variety') {
-          emaProbsRef.current = null;
           candidateStreakRef.current = { variety: '', count: 0 };
-          lockedVarietyRef.current = null;
           setStabilizedVariety(null);
-          setStabilizedConfidence(0);
           setLiveResult(res);
           setSavedId(null);
           const key = `${res.outcome}:`;
@@ -190,54 +191,43 @@ export function LiveCameraPage() {
           return;
         }
 
-        // EMA smoothing across canonical class order
-        const orderedProbs = meta.classes.map(
-          (v) => res.scores.find((s) => s.variety === v)?.probability ?? 0,
-        );
-        if (!emaProbsRef.current || emaProbsRef.current.length !== orderedProbs.length) {
-          emaProbsRef.current = orderedProbs;
+        // All displayed values and saved pixels refer to the same inference.
+        const variety = res.predictedVariety;
+        if (res.outcome === 'identified' && variety) {
+          const streak = candidateStreakRef.current;
+          candidateStreakRef.current = {
+            variety,
+            count: streak.variety === variety ? streak.count + 1 : 1,
+          };
         } else {
-          emaProbsRef.current = emaProbsRef.current.map(
-            (prev, idx) => EMA_ALPHA * orderedProbs[idx] + (1 - EMA_ALPHA) * prev,
-          );
+          candidateStreakRef.current = { variety: '', count: 0 };
         }
-
-        let bestIdx = 0;
-        for (let i = 1; i < emaProbsRef.current.length; i++) {
-          if (emaProbsRef.current[i] > emaProbsRef.current[bestIdx]) bestIdx = i;
-        }
-        const candidateVariety = meta.classes[bestIdx];
-        const bestConf = emaProbsRef.current[bestIdx];
-
-        // Consecutive-frame hysteresis: require 2 consecutive frames to switch away from an existing prediction
-        if (candidateStreakRef.current.variety === candidateVariety) {
-          candidateStreakRef.current.count += 1;
-        } else {
-          candidateStreakRef.current = { variety: candidateVariety, count: 1 };
-        }
-        const bestVariety =
-          lockedVarietyRef.current &&
-          lockedVarietyRef.current !== candidateVariety &&
-          candidateStreakRef.current.count < 2
-            ? lockedVarietyRef.current
-            : candidateVariety;
-        lockedVarietyRef.current = bestVariety;
-
-        setStabilizedVariety(bestVariety);
-        setStabilizedConfidence(bestConf);
-        setLiveResult(res);
+        const stable = res.outcome === 'identified' && variety !== null &&
+          candidateStreakRef.current.count >= 2;
+        const displayResult: InferenceResult = stable || res.outcome !== 'identified' ? res : {
+          ...res,
+          outcome: 'uncertain',
+          uncertainty: { ...res.uncertainty, requiresReview: true,
+            reasons: [...res.uncertainty.reasons, 'Waiting for a second matching frame.'] },
+          warnings: [...res.warnings, 'Hold steady for confirmation.'],
+        };
+        setStabilizedVariety(stable ? variety : null);
+        setLiveResult(displayResult);
         setSavedId(null);
-        const key = `${res.outcome}:${bestVariety}`;
+        const key = `${displayResult.outcome}:${variety ?? ''}`;
         if (lastAnnouncedKeyRef.current !== key) {
           lastAnnouncedKeyRef.current = key;
-          setLiveAnnouncement(
-            res.outcome === 'uncertain'
-              ? `Uncertain match: ${bestVariety} at ${(bestConf * 100).toFixed(0)} percent.`
-              : `Identified ${bestVariety} at ${(bestConf * 100).toFixed(0)} percent confidence.`,
-          );
+          setLiveAnnouncement(stable
+            ? `Identified ${variety} at ${(res.confidence * 100).toFixed(0)} percent confidence.`
+            : 'Uncertain match. Hold steady or capture a clearer image.');
         }
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && generation === streamGeneration.current) {
+          setLiveResult(null);
+          setStabilizedVariety(null);
+          setSavedId(null);
+          setStatus('error');
+          stopStream();
           setErrorMsg(err instanceof Error ? err.message : 'Inference error.');
         }
       } finally {
@@ -257,7 +247,7 @@ export function LiveCameraPage() {
         timerRef.current = null;
       }
     };
-  }, [status]);
+  }, [status, stopStream]);
 
   const handleCapture = async () => {
     const video = videoRef.current;
@@ -288,8 +278,9 @@ export function LiveCameraPage() {
   };
 
   const handleSaveLive = async () => {
-    if (!liveResult || !lastImgRef.current || !stabilizedVariety) return;
-    const thumb = createThumbnailDataUrl(lastImgRef.current, 160);
+    if (!liveResult || liveResult.outcome !== 'identified' || !stabilizedVariety ||
+        lastImgRef.current?.id !== liveResult.id) return;
+    const thumb = createThumbnailDataUrl(lastImgRef.current.image, 160);
     await saveHistoryRecord({
       id: liveResult.id,
       fileName: liveResult.fileName,
@@ -298,7 +289,7 @@ export function LiveCameraPage() {
       outcome: liveResult.outcome,
       ricePresenceScore: liveResult.ricePresenceScore,
       scores: liveResult.scores.slice(0, 5),
-      confidence: stabilizedConfidence || liveResult.confidence,
+      confidence: liveResult.confidence,
       uncertaintyReasons: liveResult.uncertainty.reasons,
       qualityStatus: liveResult.quality.suitabilityStatus,
       qualityWarnings: liveResult.quality.warnings,
@@ -449,12 +440,12 @@ export function LiveCameraPage() {
                 </div>
                 <p className="font-mono-tech text-[11.5px] text-[#8A948C] m-0 mt-1">
                   {liveResult.outcome === 'identified' || liveResult.outcome === 'uncertain'
-                    ? `${formatPercent(stabilizedConfidence || liveResult.confidence, 1)} · ${formatMs(liveResult.processingDurationMs)}`
+                    ? `${formatPercent(liveResult.confidence, 1)} · ${formatMs(liveResult.processingDurationMs)}`
                     : `Presence ${(liveResult.ricePresenceScore * 100).toFixed(0)}% · ${formatMs(liveResult.processingDurationMs)}`}
                 </p>
               </div>
 
-              {stabilizedVariety && (liveResult.outcome === 'identified' || liveResult.outcome === 'uncertain') && (
+              {stabilizedVariety && liveResult.outcome === 'identified' && (
                 <button
                   type="button"
                   onClick={() => void handleSaveLive()}

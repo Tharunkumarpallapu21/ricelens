@@ -238,7 +238,7 @@ export function analyzeImageQuality(
   }
 
   let suitabilityStatus: ImageQualityReport['suitabilityStatus'] = 'suitable';
-  if (isBelowMinimum || isBlank || isUnderexposed || (isOverexposed && isBlurry)) {
+  if (isBelowMinimum || isBlank || isUnderexposed || isBlurry) {
     suitabilityStatus = 'unsuitable';
   } else if (warnings.length > 0) {
     suitabilityStatus = 'caution';

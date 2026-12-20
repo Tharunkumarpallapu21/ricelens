@@ -181,7 +181,7 @@ export function InspectPage() {
   }, [searchParams, handleSelectSample]);
 
   const handleSave = async () => {
-    if (!result || !currentImgElRef.current || !result.predictedVariety) return;
+    if (!result || result.outcome !== 'identified' || !currentImgElRef.current || !result.predictedVariety) return;
     const thumb = createThumbnailDataUrl(currentImgElRef.current, 160);
     await saveHistoryRecord({
       id: result.id,
@@ -575,7 +575,7 @@ export function InspectPage() {
                   )}
 
                   <div className="flex flex-wrap gap-2.5 pt-2">
-                    {result.predictedVariety && (
+                    {result.outcome === 'identified' && result.predictedVariety && (
                       <>
                         <button
                           type="button"

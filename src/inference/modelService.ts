@@ -1,4 +1,5 @@
 import * as tf from '@tensorflow/tfjs';
+import { validateInferenceMetadata, readPresenceScore, validateProbabilities, validateEmbedding, validateOodOutput } from '@/utils/inferenceGuards';
 import type {
   ClassScore,
   InferenceResult,
@@ -71,7 +72,7 @@ class RiceLensModelService {
   }
 
   async ensureLoaded(onProgress?: (p: LoadProgress) => void): Promise<ModelMetadata> {
-    if ((this.usingWorker || this.classifierModel) && this.metadata) {
+    if (this.state === 'ready' && (this.usingWorker || (this.detectorModel && this.classifierModel && this.embeddingModel)) && this.metadata) {
       onProgress?.({ fraction: 1, label: 'Models ready' });
       return this.metadata;
     }
@@ -108,6 +109,7 @@ class RiceLensModelService {
     if (workerClient.isSupported()) {
       try {
         const res = await workerClient.init(onProgress);
+        validateInferenceMetadata(res.metadata);
         this.metadata = res.metadata;
         this.activeBackend = `${res.backend} (worker)`;
         this.usingWorker = true;
@@ -128,6 +130,7 @@ class RiceLensModelService {
       throw new Error(`Model metadata unavailable (HTTP ${metaResp.status}).`);
     }
     const metadata = (await metaResp.json()) as ModelMetadata;
+    validateInferenceMetadata(metadata);
 
     const detectorPath = metadata.detectorUrl;
     const classifierPath = metadata.classifierUrl ?? '/models/model.json';
@@ -163,6 +166,7 @@ class RiceLensModelService {
       }
     }
 
+    if (!this.detectorModel || !this.embeddingModel) throw new Error('Required recognition models unavailable.');
     this._setupGradCamSubmodels(loadedCls, metadata.lastConvLayerName);
 
     onProgress?.({ fraction: 0.92, label: 'Warming up neural graphs' });
@@ -170,9 +174,9 @@ class RiceLensModelService {
     tf.tidy(() => {
       const dummy = tf.zeros([1, h, w, c]);
       if (this.detectorModel) {
-        (this.detectorModel.predict(dummy) as tf.Tensor).dataSync();
+        readPresenceScore((this.detectorModel.predict(dummy) as tf.Tensor).dataSync());
       }
-      (loadedCls.predict(dummy) as tf.Tensor).dataSync();
+      validateProbabilities((loadedCls.predict(dummy) as tf.Tensor).dataSync(), metadata.classes.length);
     });
 
     this.state = 'ready';
@@ -407,8 +411,8 @@ class RiceLensModelService {
       const oodThreshold = metadata.oodCosineThreshold ?? 0.8243;
       const classes: RiceVariety[] = metadata.classes;
 
-      let ricePresenceScore = 1.0;
-      let maxCosineSimilarity = 1.0;
+      let ricePresenceScore: number;
+      let maxCosineSimilarity = -1;
       let energyScore: number | undefined;
       let calibratedProbs: number[] = [];
       let stage1Ms = 0;
@@ -416,7 +420,7 @@ class RiceLensModelService {
       if (this.usingWorker) {
         const bitmap = await createImageBitmap(img);
         const wRes = await workerClient.classifyBitmap(bitmap);
-        ricePresenceScore = wRes.ricePresenceScore;
+        ricePresenceScore = readPresenceScore([wRes.ricePresenceScore]);
         maxCosineSimilarity = wRes.maxCosineSimilarity;
         energyScore = wRes.energyScore;
         calibratedProbs = wRes.calibratedProbs;
@@ -427,10 +431,9 @@ class RiceLensModelService {
 
         // Gate 2: Dedicated Rice-Presence Detector
         const t1Start = performance.now();
-        if (this.detectorModel) {
-          detTensor = this.detectorModel.predict(inputTensor) as tf.Tensor;
-          ricePresenceScore = (await detTensor.data())[0] ?? 0;
-        }
+        if (!this.detectorModel || !this.embeddingModel) throw new Error('Required recognition models unavailable.');
+        detTensor = this.detectorModel.predict(inputTensor) as tf.Tensor;
+        ricePresenceScore = readPresenceScore(await detTensor.data());
         stage1Ms = performance.now() - t1Start;
 
         if (ricePresenceScore >= riceThreshold) {
@@ -442,6 +445,7 @@ class RiceLensModelService {
               metadata.classCentroids.length === classes.length
             ) {
               const rawEmb = await embTensor.data();
+              validateEmbedding(rawEmb, metadata.classCentroids[0].length);
               const normEmb = l2Normalize(rawEmb as Float32Array);
               maxCosineSimilarity = -1;
               for (let c = 0; c < metadata.classCentroids.length; c++) {
@@ -467,6 +471,7 @@ class RiceLensModelService {
           if (calibratedProbs.length === 0) {
             predTensor = this.classifierModel!.predict(inputTensor) as tf.Tensor;
             const rawProbs = Array.from(await predTensor.data());
+            validateProbabilities(rawProbs, classes.length);
             calibratedProbs = this._applyTemperatureCalibration(rawProbs, T);
           }
         }
@@ -507,6 +512,8 @@ class RiceLensModelService {
         };
       }
 
+      validateProbabilities(calibratedProbs, classes.length);
+      validateOodOutput(maxCosineSimilarity, energyScore, metadata.energyThreshold);
       const scores: ClassScore[] = classes
         .map((variety, idx) => ({
           variety,
