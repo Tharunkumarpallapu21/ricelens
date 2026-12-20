@@ -1,0 +1,177 @@
+/* RiceLens — Locked Colour System & Typography Tokens */
+
+:root,
+[data-theme='light'] {
+  /* Primary Palette */
+  --rl-porcelain: #fafaf7;
+  --rl-obsidian: #111310;
+  --rl-forest: #193c30;
+  --rl-ivory: #e8dfc8;
+  --rl-sage: #a9b69a;
+  --rl-champagne: #c4a574;
+
+  /* Optical Camera Palette */
+  --rl-optical-black: #080c0a;
+  --rl-graphite: #171d19;
+  --rl-lens-silver: #dde3da;
+  --rl-scan-green: #a3e635;
+  --rl-pure-white: #ffffff;
+  --rl-soft-grey: #8a948c;
+
+  /* Functional Colours */
+  --rl-success: #278653;
+  --rl-uncertain: #c58b24;
+  --rl-error: #c64242;
+
+  /* Semantic Mapping */
+  --bg-page: #fafaf7;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #f3f1ea;
+  --bg-surface-inset: #e8dfc8;
+  --bg-header: rgba(250, 250, 247, 0.88);
+  --bg-canvas: #080c0a;
+  --bg-accent-tint: #eef1ea;
+
+  --text-primary: #111310;
+  --text-secondary: #434b45;
+  --text-muted: #6c756e;
+  --text-inverse: #fafaf7;
+  --text-accent: #193c30;
+  --text-gold: #8d6e3f;
+  --accent-primary: #193c30;
+  --accent-secondary: #c4a574;
+  --surface-primary: #ffffff;
+  --surface-subtle: #f3f1ea;
+
+  --border-subtle: rgba(17, 19, 16, 0.1);
+  --border-default: rgba(17, 19, 16, 0.18);
+  --border-strong: #193c30;
+
+  --status-ok: #1e6f44;
+  --status-ok-bg: rgba(30, 111, 68, 0.1);
+  --status-warn: #9a6700;
+  --status-warn-bg: rgba(154, 103, 0, 0.12);
+  --status-danger: #c64242;
+  --status-danger-bg: rgba(198, 66, 66, 0.11);
+  --status-info: #193c30;
+  --status-info-bg: rgba(25, 60, 48, 0.08);
+
+  --btn-primary-bg: #111310;
+  --btn-primary-text: #fafaf7;
+  --btn-primary-hover: #193c30;
+  --btn-secondary-bg: #ffffff;
+  --btn-secondary-text: #111310;
+  --btn-secondary-border: rgba(17, 19, 16, 0.16);
+  --btn-secondary-hover: #f3f1ea;
+  --focus-ring: #c4a574;
+
+  --color-forest: #193c30;
+  --color-gold: #c4a574;
+  --color-sage: #a9b69a;
+
+  --shadow-xs: 0 1px 2px rgba(17, 19, 16, 0.04);
+  --shadow-sm: 0 6px 24px rgba(17, 19, 16, 0.06);
+  --shadow-overlay: 0 24px 60px rgba(8, 12, 10, 0.24);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --rl-porcelain: #fafaf7;
+  --rl-obsidian: #111310;
+  --rl-forest: #193c30;
+  --rl-ivory: #e8dfc8;
+  --rl-sage: #a9b69a;
+  --rl-champagne: #c4a574;
+
+  --rl-optical-black: #080c0a;
+  --rl-graphite: #171d19;
+  --rl-lens-silver: #dde3da;
+  --rl-scan-green: #a3e635;
+  --rl-pure-white: #ffffff;
+  --rl-soft-grey: #8a948c;
+
+  --rl-success: #278653;
+  --rl-uncertain: #c58b24;
+  --rl-error: #c64242;
+
+  --bg-page: #111310;
+  --bg-surface: #171d19;
+  --bg-surface-subtle: #141915;
+  --bg-surface-inset: #080c0a;
+  --bg-header: rgba(17, 19, 16, 0.88);
+  --bg-canvas: #080c0a;
+  --bg-accent-tint: #1d2620;
+
+  --text-primary: #fafaf7;
+  --text-secondary: #c7cec5;
+  --text-muted: #8a948c;
+  --text-inverse: #111310;
+  --text-accent: #a9b69a;
+  --text-gold: #c4a574;
+  --accent-primary: #a9b69a;
+  --accent-secondary: #c4a574;
+  --surface-primary: #171d19;
+  --surface-subtle: #141915;
+
+  --border-subtle: rgba(221, 227, 218, 0.1);
+  --border-default: rgba(221, 227, 218, 0.18);
+  --border-strong: #a9b69a;
+
+  --status-ok: #46b576;
+  --status-ok-bg: rgba(39, 134, 83, 0.18);
+  --status-warn: #e0a53e;
+  --status-warn-bg: rgba(197, 139, 36, 0.18);
+  --status-danger: #e46b6b;
+  --status-danger-bg: rgba(198, 66, 66, 0.18);
+  --status-info: #a9b69a;
+  --status-info-bg: rgba(169, 182, 154, 0.14);
+
+  --btn-primary-bg: #fafaf7;
+  --btn-primary-text: #111310;
+  --btn-primary-hover: #e8dfc8;
+  --btn-secondary-bg: #171d19;
+  --btn-secondary-text: #fafaf7;
+  --btn-secondary-border: rgba(221, 227, 218, 0.18);
+  --btn-secondary-hover: #212a24;
+  --focus-ring: #c4a574;
+
+  --color-forest: #a9b69a;
+  --color-gold: #c4a574;
+  --color-sage: #a9b69a;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --shadow-overlay: 0 24px 64px rgba(0, 0, 0, 0.65);
+  color-scheme: dark;
+}
+
+:root {
+  --font-display: 'DM Sans', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Border Radii */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-md: 0 12px 32px rgba(17, 19, 16, 0.1);
+
+  --header-height: 60px;
+  --container-max: 1320px;
+  --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}

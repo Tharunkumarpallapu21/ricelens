@@ -1,0 +1,43 @@
+name: RiceLens CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Run unit tests
+        run: npx vitest run
+
+      - name: Verify metadata.json variety gate (>= 87 classes)
+        run: |
+          node -e "const fs=require('fs');const m=JSON.parse(fs.readFileSync('public/models/metadata.json','utf8'));if(!Array.isArray(m.classes)||m.classes.length<87)throw new Error('Expected >=87 classes');if(!Array.isArray(m.varieties)||m.varieties.length<87)throw new Error('Expected >=87 varieties');console.log('Verified varieties:',m.varieties.length);"
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E smoke suite
+        run: npx playwright test

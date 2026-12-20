@@ -1,0 +1,805 @@
+{
+  "generatedAt": "2026-12-20T12:13:25.673Z",
+  "modelVersion": "ricelens-v2.0.0",
+  "totalSupportedVarieties": 87,
+  "detectorMetrics": {
+    "threshold": 0.65,
+    "testSamples": 1800,
+    "accuracy": 0.99167,
+    "falseAcceptanceRate": 0.01333,
+    "falseRejectionRate": 0.00333
+  },
+  "classifierMetrics": {
+    "testSamples": 2837,
+    "top1Accuracy": 0.57455,
+    "top5Accuracy": 0.91364,
+    "macroPrecision": 0.57102,
+    "macroRecall": 0.57799,
+    "macroF1": 0.55262,
+    "weightedF1": 0.54881,
+    "inDistRetentionRate": 0.94889,
+    "unknownRiceOodCount": 71,
+    "unknownRiceRejectionRate": 0.3662,
+    "meanLatencyMs": 35.47,
+    "perClass": [
+      {
+        "variety": "Amon",
+        "precision": 0.641,
+        "recall": 0.7576,
+        "f1": 0.6944,
+        "support": 33
+      },
+      {
+        "variety": "Amon (Less Fiber)",
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "support": 33
+      },
+      {
+        "variety": "Amon Manikganj",
+        "precision": 0.5,
+        "recall": 1,
+        "f1": 0.6667,
+        "support": 33
+      },
+      {
+        "variety": "Arborio",
+        "precision": 0.9429,
+        "recall": 1,
+        "f1": 0.9706,
+        "support": 33
+      },
+      {
+        "variety": "Aush",
+        "precision": 0.931,
+        "recall": 0.9,
+        "f1": 0.9153,
+        "support": 30
+      },
+      {
+        "variety": "BD30",
+        "precision": 0.1563,
+        "recall": 0.1515,
+        "f1": 0.1538,
+        "support": 33
+      },
+      {
+        "variety": "BD33",
+        "precision": 0.381,
+        "recall": 0.2424,
+        "f1": 0.2963,
+        "support": 33
+      },
+      {
+        "variety": "BD39",
+        "precision": 0.7879,
+        "recall": 0.7879,
+        "f1": 0.7879,
+        "support": 33
+      },
+      {
+        "variety": "BD49",
+        "precision": 0.1702,
+        "recall": 0.2424,
+        "f1": 0.2,
+        "support": 33
+      },
+      {
+        "variety": "BD51",
+        "precision": 0.22,
+        "recall": 0.3333,
+        "f1": 0.2651,
+        "support": 33
+      },
+      {
+        "variety": "BD52",
+        "precision": 0.5652,
+        "recall": 0.3939,
+        "f1": 0.4643,
+        "support": 33
+      },
+      {
+        "variety": "BD56",
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "support": 33
+      },
+      {
+        "variety": "BD57",
+        "precision": 0.3585,
+        "recall": 0.5758,
+        "f1": 0.4419,
+        "support": 33
+      },
+      {
+        "variety": "BD70",
+        "precision": 0.3333,
+        "recall": 0.3636,
+        "f1": 0.3478,
+        "support": 33
+      },
+      {
+        "variety": "BD72",
+        "precision": 0.6857,
+        "recall": 0.7273,
+        "f1": 0.7059,
+        "support": 33
+      },
+      {
+        "variety": "BD75",
+        "precision": 0.5,
+        "recall": 0.0303,
+        "f1": 0.0571,
+        "support": 33
+      },
+      {
+        "variety": "BD76",
+        "precision": 0.6875,
+        "recall": 0.6667,
+        "f1": 0.6769,
+        "support": 33
+      },
+      {
+        "variety": "BD79",
+        "precision": 0.1892,
+        "recall": 0.6364,
+        "f1": 0.2917,
+        "support": 33
+      },
+      {
+        "variety": "BD85",
+        "precision": 0.1667,
+        "recall": 0.0303,
+        "f1": 0.0513,
+        "support": 33
+      },
+      {
+        "variety": "BD87",
+        "precision": 0.4762,
+        "recall": 0.6061,
+        "f1": 0.5333,
+        "support": 33
+      },
+      {
+        "variety": "BD91",
+        "precision": 0.1,
+        "recall": 0.0303,
+        "f1": 0.0465,
+        "support": 33
+      },
+      {
+        "variety": "BD93",
+        "precision": 0.2857,
+        "recall": 0.6061,
+        "f1": 0.3883,
+        "support": 33
+      },
+      {
+        "variety": "BD95",
+        "precision": 0.7143,
+        "recall": 0.6061,
+        "f1": 0.6557,
+        "support": 33
+      },
+      {
+        "variety": "BR22",
+        "precision": 0.2273,
+        "recall": 0.1515,
+        "f1": 0.1818,
+        "support": 33
+      },
+      {
+        "variety": "BR23",
+        "precision": 0.6857,
+        "recall": 0.7273,
+        "f1": 0.7059,
+        "support": 33
+      },
+      {
+        "variety": "BRRI Dhan 100",
+        "precision": 0.6591,
+        "recall": 0.8788,
+        "f1": 0.7532,
+        "support": 33
+      },
+      {
+        "variety": "BRRI Dhan 25",
+        "precision": 0.55,
+        "recall": 0.6667,
+        "f1": 0.6027,
+        "support": 33
+      },
+      {
+        "variety": "BRRI Dhan 28 (BR28)",
+        "precision": 0.38,
+        "recall": 0.5758,
+        "f1": 0.4578,
+        "support": 33
+      },
+      {
+        "variety": "BRRI Dhan 29 (BR29)",
+        "precision": 0.6207,
+        "recall": 0.5455,
+        "f1": 0.5806,
+        "support": 33
+      },
+      {
+        "variety": "BRRI Dhan 89",
+        "precision": 0.5,
+        "recall": 0.5455,
+        "f1": 0.5217,
+        "support": 33
+      },
+      {
+        "variety": "BRRI102",
+        "precision": 0.3333,
+        "recall": 0.0909,
+        "f1": 0.1429,
+        "support": 33
+      },
+      {
+        "variety": "BRRI67",
+        "precision": 0.3684,
+        "recall": 0.2121,
+        "f1": 0.2692,
+        "support": 33
+      },
+      {
+        "variety": "BRRI74",
+        "precision": 0.4483,
+        "recall": 0.3939,
+        "f1": 0.4194,
+        "support": 33
+      },
+      {
+        "variety": "Bashful",
+        "precision": 0.7333,
+        "recall": 0.6667,
+        "f1": 0.6984,
+        "support": 33
+      },
+      {
+        "variety": "Basmati",
+        "precision": 0.825,
+        "recall": 1,
+        "f1": 0.9041,
+        "support": 33
+      },
+      {
+        "variety": "Beroi",
+        "precision": 0.8929,
+        "recall": 0.8333,
+        "f1": 0.8621,
+        "support": 30
+      },
+      {
+        "variety": "Binadhan10",
+        "precision": 0.5098,
+        "recall": 0.7879,
+        "f1": 0.619,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan11",
+        "precision": 0.6667,
+        "recall": 0.6061,
+        "f1": 0.6349,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan12",
+        "precision": 0.3333,
+        "recall": 0.0303,
+        "f1": 0.0556,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan14",
+        "precision": 0.4,
+        "recall": 0.3636,
+        "f1": 0.381,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan16",
+        "precision": 0.5263,
+        "recall": 0.6061,
+        "f1": 0.5634,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan17",
+        "precision": 0.4865,
+        "recall": 0.5455,
+        "f1": 0.5143,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan19",
+        "precision": 0.7778,
+        "recall": 0.8485,
+        "f1": 0.8116,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan20",
+        "precision": 0.9394,
+        "recall": 0.9394,
+        "f1": 0.9394,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan21",
+        "precision": 0.4138,
+        "recall": 0.3636,
+        "f1": 0.3871,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan23",
+        "precision": 0.7222,
+        "recall": 0.7879,
+        "f1": 0.7536,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan24",
+        "precision": 0.6364,
+        "recall": 0.2121,
+        "f1": 0.3182,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan25",
+        "precision": 0.6842,
+        "recall": 0.7879,
+        "f1": 0.7324,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan26",
+        "precision": 0.4412,
+        "recall": 0.4545,
+        "f1": 0.4478,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan7",
+        "precision": 0.6053,
+        "recall": 0.697,
+        "f1": 0.6479,
+        "support": 33
+      },
+      {
+        "variety": "Binadhan8",
+        "precision": 0.3509,
+        "recall": 0.6061,
+        "f1": 0.4444,
+        "support": 33
+      },
+      {
+        "variety": "Chinigura Polao",
+        "precision": 0.5254,
+        "recall": 0.9394,
+        "f1": 0.6739,
+        "support": 33
+      },
+      {
+        "variety": "DHBT 3",
+        "precision": 1,
+        "recall": 1,
+        "f1": 1,
+        "support": 33
+      },
+      {
+        "variety": "Deshi Bashmoti",
+        "precision": 0.6667,
+        "recall": 0.1818,
+        "f1": 0.2857,
+        "support": 33
+      },
+      {
+        "variety": "Ganjiya",
+        "precision": 0.6667,
+        "recall": 0.7333,
+        "f1": 0.6984,
+        "support": 30
+      },
+      {
+        "variety": "Ghee Bhog",
+        "precision": 0.7742,
+        "recall": 0.8,
+        "f1": 0.7869,
+        "support": 30
+      },
+      {
+        "variety": "Gutisharna",
+        "precision": 0.3438,
+        "recall": 0.6667,
+        "f1": 0.4536,
+        "support": 33
+      },
+      {
+        "variety": "Ipsala",
+        "precision": 0.9697,
+        "recall": 0.9697,
+        "f1": 0.9697,
+        "support": 33
+      },
+      {
+        "variety": "Jasmine",
+        "precision": 0.963,
+        "recall": 0.7879,
+        "f1": 0.8667,
+        "support": 33
+      },
+      {
+        "variety": "Jehlum",
+        "precision": 0.8611,
+        "recall": 0.9394,
+        "f1": 0.8986,
+        "support": 33
+      },
+      {
+        "variety": "Jirashail",
+        "precision": 0.5833,
+        "recall": 0.4242,
+        "f1": 0.4912,
+        "support": 33
+      },
+      {
+        "variety": "Karacadag",
+        "precision": 1,
+        "recall": 0.9697,
+        "f1": 0.9846,
+        "support": 33
+      },
+      {
+        "variety": "Kashmiri SR-1",
+        "precision": 0.5833,
+        "recall": 0.4242,
+        "f1": 0.4912,
+        "support": 33
+      },
+      {
+        "variety": "Kashmiri SR-2",
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "support": 33
+      },
+      {
+        "variety": "Kashmiri SR-4",
+        "precision": 0.3421,
+        "recall": 0.7879,
+        "f1": 0.4771,
+        "support": 33
+      },
+      {
+        "variety": "Kata Irri",
+        "precision": 0.6667,
+        "recall": 0.5455,
+        "f1": 0.6,
+        "support": 33
+      },
+      {
+        "variety": "Kata Irri Vog",
+        "precision": 0.7895,
+        "recall": 0.4545,
+        "f1": 0.5769,
+        "support": 33
+      },
+      {
+        "variety": "Katari Najir",
+        "precision": 0.8182,
+        "recall": 0.9,
+        "f1": 0.8571,
+        "support": 30
+      },
+      {
+        "variety": "Katari Polao",
+        "precision": 0.4423,
+        "recall": 0.697,
+        "f1": 0.5412,
+        "support": 33
+      },
+      {
+        "variety": "Katari Siddho",
+        "precision": 0.8148,
+        "recall": 0.7333,
+        "f1": 0.7719,
+        "support": 30
+      },
+      {
+        "variety": "Katarivog",
+        "precision": 0.8,
+        "recall": 0.3636,
+        "f1": 0.5,
+        "support": 33
+      },
+      {
+        "variety": "Lal Aush",
+        "precision": 0.7436,
+        "recall": 0.8788,
+        "f1": 0.8056,
+        "support": 33
+      },
+      {
+        "variety": "Lal Binni",
+        "precision": 0.931,
+        "recall": 0.8182,
+        "f1": 0.871,
+        "support": 33
+      },
+      {
+        "variety": "Lal Biroi",
+        "precision": 0.6923,
+        "recall": 0.5455,
+        "f1": 0.6102,
+        "support": 33
+      },
+      {
+        "variety": "Miniket",
+        "precision": 0.9677,
+        "recall": 1,
+        "f1": 0.9836,
+        "support": 30
+      },
+      {
+        "variety": "Mushkbudji",
+        "precision": 0.7037,
+        "recall": 0.5758,
+        "f1": 0.6333,
+        "support": 33
+      },
+      {
+        "variety": "Najirshail",
+        "precision": 0.8,
+        "recall": 0.9697,
+        "f1": 0.8767,
+        "support": 33
+      },
+      {
+        "variety": "Paijam",
+        "precision": 0,
+        "recall": 0,
+        "f1": 0,
+        "support": 33
+      },
+      {
+        "variety": "Pusa Basmati 1 (PB1)",
+        "precision": 0.9474,
+        "recall": 0.9,
+        "f1": 0.9231,
+        "support": 20
+      },
+      {
+        "variety": "Pusa Basmati 1121",
+        "precision": 0.4286,
+        "recall": 0.1818,
+        "f1": 0.2553,
+        "support": 33
+      },
+      {
+        "variety": "Pusa Basmati 1637",
+        "precision": 0.4426,
+        "recall": 0.8182,
+        "f1": 0.5745,
+        "support": 33
+      },
+      {
+        "variety": "Pusa Basmati 1718",
+        "precision": 0.8387,
+        "recall": 0.7879,
+        "f1": 0.8125,
+        "support": 33
+      },
+      {
+        "variety": "Pusa Basmati 1728",
+        "precision": 0.6296,
+        "recall": 0.5152,
+        "f1": 0.5667,
+        "support": 33
+      },
+      {
+        "variety": "Red Cargo",
+        "precision": 0.8158,
+        "recall": 0.9394,
+        "f1": 0.8732,
+        "support": 33
+      },
+      {
+        "variety": "Shampakatari",
+        "precision": 0.3571,
+        "recall": 0.1515,
+        "f1": 0.2128,
+        "support": 33
+      },
+      {
+        "variety": "Subol Lota",
+        "precision": 0.75,
+        "recall": 0.4545,
+        "f1": 0.566,
+        "support": 33
+      },
+      {
+        "variety": "Swarna",
+        "precision": 0.5094,
+        "recall": 0.8182,
+        "f1": 0.6279,
+        "support": 33
+      }
+    ]
+  },
+  "trainingHistory": [
+    {
+      "epoch": 1,
+      "trainLoss": 4.13965,
+      "valLoss": 3.57209,
+      "trainAccuracy": 0.02944,
+      "valAccuracy": 0.061,
+      "learningRate": 0.0015
+    },
+    {
+      "epoch": 2,
+      "trainLoss": 3.31373,
+      "valLoss": 2.80131,
+      "trainAccuracy": 0.09745,
+      "valAccuracy": 0.15797,
+      "learningRate": 0.0015
+    },
+    {
+      "epoch": 3,
+      "trainLoss": 2.76888,
+      "valLoss": 2.35445,
+      "trainAccuracy": 0.15277,
+      "valAccuracy": 0.23202,
+      "learningRate": 0.0015
+    },
+    {
+      "epoch": 4,
+      "trainLoss": 2.42514,
+      "valLoss": 2.20541,
+      "trainAccuracy": 0.21334,
+      "valAccuracy": 0.25494,
+      "learningRate": 0.0015
+    },
+    {
+      "epoch": 5,
+      "trainLoss": 2.17939,
+      "valLoss": 1.95582,
+      "trainAccuracy": 0.27377,
+      "valAccuracy": 0.35684,
+      "learningRate": 0.0015
+    },
+    {
+      "epoch": 6,
+      "trainLoss": 2.00492,
+      "valLoss": 1.79575,
+      "trainAccuracy": 0.31544,
+      "valAccuracy": 0.38434,
+      "learningRate": 0.0015
+    },
+    {
+      "epoch": 7,
+      "trainLoss": 1.90962,
+      "valLoss": 1.63488,
+      "trainAccuracy": 0.34386,
+      "valAccuracy": 0.43865,
+      "learningRate": 0.0015
+    },
+    {
+      "epoch": 8,
+      "trainLoss": 1.76461,
+      "valLoss": 1.53579,
+      "trainAccuracy": 0.39338,
+      "valAccuracy": 0.48413,
+      "learningRate": 0.0007
+    },
+    {
+      "epoch": 9,
+      "trainLoss": 1.72178,
+      "valLoss": 1.4487,
+      "trainAccuracy": 0.40666,
+      "valAccuracy": 0.51551,
+      "learningRate": 0.0007
+    },
+    {
+      "epoch": 10,
+      "trainLoss": 1.68533,
+      "valLoss": 1.41377,
+      "trainAccuracy": 0.41888,
+      "valAccuracy": 0.53209,
+      "learningRate": 0.0007
+    },
+    {
+      "epoch": 11,
+      "trainLoss": 1.6586,
+      "valLoss": 1.39205,
+      "trainAccuracy": 0.42067,
+      "valAccuracy": 0.52786,
+      "learningRate": 0.0007
+    },
+    {
+      "epoch": 12,
+      "trainLoss": 1.59634,
+      "valLoss": 1.34293,
+      "trainAccuracy": 0.44247,
+      "valAccuracy": 0.56241,
+      "learningRate": 0.0003
+    },
+    {
+      "epoch": 13,
+      "trainLoss": 1.59163,
+      "valLoss": 1.33316,
+      "trainAccuracy": 0.44853,
+      "valAccuracy": 0.56664,
+      "learningRate": 0.0003
+    },
+    {
+      "epoch": 14,
+      "trainLoss": 1.56322,
+      "valLoss": 1.35043,
+      "trainAccuracy": 0.45843,
+      "valAccuracy": 0.55465,
+      "learningRate": 0.0003
+    },
+    {
+      "epoch": 15,
+      "trainLoss": 1.57604,
+      "valLoss": 1.3036,
+      "trainAccuracy": 0.44939,
+      "valAccuracy": 0.57052,
+      "learningRate": 0.0003
+    }
+  ],
+  "datasetSummary": {
+    "splitCounts": {
+      "train": 13234,
+      "val": 2836,
+      "test": 2837
+    },
+    "excludedRareVarieties": [
+      [
+        "Bac Thinh",
+        18
+      ],
+      [
+        "Basmati 370",
+        25
+      ],
+      [
+        "CSR 30",
+        24
+      ],
+      [
+        "Gao Campuchia",
+        14
+      ],
+      [
+        "Pusa Basmati 1509",
+        25
+      ],
+      [
+        "Pusa Basmati 6 (PB6)",
+        25
+      ],
+      [
+        "Tam Thom",
+        17
+      ]
+    ],
+    "oodCounts": {
+      "unknownRiceHeldOut": 71,
+      "nonRiceTestHeldOut": 900
+    }
+  },
+  "reproducibility": {
+    "seed": 42,
+    "runtime": "TF.js 4.22.0 (webgl)",
+    "detectorWeightsSha256": "bc950f0c6fd8237f181928e9f0d11df837ad4623a6d8a47dc32dbe226d00abfe",
+    "classifierWeightsSha256": "3fa8f02e8b7ae9fffd11c4f5738893c050ad1b0177dd3657309313dc3a85ddf2"
+  }
+}
