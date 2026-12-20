@@ -1,0 +1,19 @@
+name: RiceLens v3 pipeline tests
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'machine-learning/v3/**'
+      - '.github/workflows/v3-pipeline.yml'
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install numpy==1.26.4 Pillow==11.3.0 opencv-python-headless==4.11.0.86 scikit-learn==1.6.1 pytest==8.3.5
+      - run: python -m compileall -q machine-learning/v3
+      - run: python -m pytest machine-learning/v3/test_pipeline.py -q
