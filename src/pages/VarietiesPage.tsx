@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Microscope, Search, ZoomIn } from 'lucide-react';
+import { ArrowLeftRight, Microscope, Search, ZoomIn } from 'lucide-react';
 import { loadSupportedVarieties } from '@/utils/varieties';
 import { MOTION_EASE } from '@/utils/motion';
 import type { DynamicVarietyItem } from '@/types/grainvision';
@@ -19,6 +19,8 @@ export function VarietiesPage() {
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string>('');
   const [magnified, setMagnified] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareRightId, setCompareRightId] = useState<string>('');
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
   const stageRef = useRef<HTMLDivElement | null>(null);
 
@@ -33,6 +35,7 @@ export function VarietiesPage() {
           ? list.find((v) => v.id === param.toLowerCase() || v.name.toLowerCase() === param.toLowerCase())
           : undefined;
         setSelectedId((match ?? list[0])?.id ?? '');
+        setCompareRightId((list.find((v) => v.id === 'basmati') ?? list[1] ?? list[0])?.id ?? '');
       })
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : 'Unable to load varieties.');
@@ -54,6 +57,11 @@ export function VarietiesPage() {
   const selected = useMemo(
     () => varieties.find((v) => v.id === selectedId) ?? filtered[0] ?? varieties[0],
     [varieties, filtered, selectedId],
+  );
+
+  const compareRight = useMemo(
+    () => varieties.find((v) => v.id === compareRightId) ?? varieties[1] ?? varieties[0],
+    [varieties, compareRightId],
   );
 
   const handleSelect = (item: DynamicVarietyItem) => {
@@ -85,20 +93,31 @@ export function VarietiesPage() {
           )}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search
-            size={14}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-            aria-hidden="true"
-          />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Filter varieties…"
-            aria-label="Filter supported rice varieties"
-            className="gv-input w-full pl-9"
-          />
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <Search
+              size={14}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter varieties…"
+              aria-label="Filter supported rice varieties"
+              className="gv-input w-full pl-9"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setCompareMode((c) => !c)}
+            aria-pressed={compareMode}
+            className="gv-btn-secondary shrink-0"
+          >
+            <ArrowLeftRight size={14} aria-hidden="true" />
+            <span>{compareMode ? 'Single view' : 'Compare'}</span>
+          </button>
         </div>
       </div>
 
@@ -144,8 +163,65 @@ export function VarietiesPage() {
             })}
           </div>
 
-          {/* Macro Specimen Stage */}
-          {selected && (
+          {/* Macro Specimen Stage or Side-by-Side Comparison */}
+          {compareMode && selected && compareRight ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {[
+                { item: selected, label: 'Primary specimen', editable: false },
+                { item: compareRight, label: 'Comparison specimen', editable: true },
+              ].map(({ item, label, editable }) => (
+                <div
+                  key={label}
+                  className="rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface)] overflow-hidden"
+                >
+                  <div className="p-4 border-b border-[var(--border-subtle)] flex items-center justify-between gap-3">
+                    <div>
+                      <span className="gv-eyebrow block">{label}</span>
+                      {editable ? (
+                        <select
+                          aria-label="Select comparison variety"
+                          value={compareRightId}
+                          onChange={(e) => setCompareRightId(e.target.value)}
+                          className="gv-input mt-1 py-1 text-[14px] font-display font-semibold"
+                        >
+                          {varieties.map((v) => (
+                            <option key={v.id} value={v.id}>
+                              {v.name}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <h2 className="font-display text-[20px] font-semibold m-0 mt-0.5">
+                          {item.name}
+                        </h2>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setMagnified((m) => !m)}
+                      className="gv-btn-ghost h-8 px-2.5 text-[11.5px] font-mono-tech border border-[var(--border-subtle)] rounded-full"
+                    >
+                      <ZoomIn size={12} aria-hidden="true" />
+                      <span>{magnified ? '1.65×' : '1.0×'}</span>
+                    </button>
+                  </div>
+                  <div className="aspect-[4/3] bg-[#080C0A] overflow-hidden">
+                    <img
+                      src={item.image}
+                      alt={`${item.name} comparison specimen`}
+                      className="w-full h-full object-cover transition-transform duration-500"
+                      style={{ transform: magnified ? 'scale(1.65)' : 'scale(1)' }}
+                    />
+                  </div>
+                  <div className="p-4 flex items-center justify-between text-[12.5px] text-[var(--text-secondary)]">
+                    <span className="font-mono-tech">{item.sampleCount} samples</span>
+                    <span>{item.license || 'Open research'}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            selected && (
             <AnimatePresence mode="wait">
               <motion.div
                 key={selected.id}
@@ -209,6 +285,7 @@ export function VarietiesPage() {
                 </div>
               </motion.div>
             </AnimatePresence>
+            )
           )}
         </>
       )}

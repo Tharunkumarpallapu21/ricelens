@@ -94,7 +94,7 @@ export interface HistoryRecord {
   processingDurationMs: number;
   reviewStatus: ReviewStatus;
   notes?: string;
-  source: 'single' | 'batch';
+  source: 'single' | 'batch' | 'camera';
 }
 
 export type BatchItemStatus =

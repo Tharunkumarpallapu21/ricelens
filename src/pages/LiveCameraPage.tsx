@@ -30,6 +30,8 @@ export function LiveCameraPage() {
   const emaProbsRef = useRef<number[] | null>(null);
   const lastImgRef = useRef<HTMLImageElement | null>(null);
   const lastAnnouncedKeyRef = useRef<string>('');
+  const candidateStreakRef = useRef<{ variety: string; count: number }>({ variety: '', count: 0 });
+  const lockedVarietyRef = useRef<string | null>(null);
 
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
   const [status, setStatus] = useState<'starting' | 'active' | 'paused' | 'error'>('starting');
@@ -168,6 +170,8 @@ export function LiveCameraPage() {
         // Immediate stale-result removal on non-rice / unsuitable / unknown
         if (res.outcome === 'no_rice_detected' || res.outcome === 'unsuitable_image' || res.outcome === 'unknown_variety') {
           emaProbsRef.current = null;
+          candidateStreakRef.current = { variety: '', count: 0 };
+          lockedVarietyRef.current = null;
           setStabilizedVariety(null);
           setStabilizedConfidence(0);
           setLiveResult(res);
@@ -202,8 +206,23 @@ export function LiveCameraPage() {
         for (let i = 1; i < emaProbsRef.current.length; i++) {
           if (emaProbsRef.current[i] > emaProbsRef.current[bestIdx]) bestIdx = i;
         }
-        const bestVariety = meta.classes[bestIdx];
+        const candidateVariety = meta.classes[bestIdx];
         const bestConf = emaProbsRef.current[bestIdx];
+
+        // Consecutive-frame hysteresis: require 2 consecutive frames to switch away from an existing prediction
+        if (candidateStreakRef.current.variety === candidateVariety) {
+          candidateStreakRef.current.count += 1;
+        } else {
+          candidateStreakRef.current = { variety: candidateVariety, count: 1 };
+        }
+        const bestVariety =
+          lockedVarietyRef.current &&
+          lockedVarietyRef.current !== candidateVariety &&
+          candidateStreakRef.current.count < 2
+            ? lockedVarietyRef.current
+            : candidateVariety;
+        lockedVarietyRef.current = bestVariety;
+
         setStabilizedVariety(bestVariety);
         setStabilizedConfidence(bestConf);
         setLiveResult(res);
@@ -287,7 +306,7 @@ export function LiveCameraPage() {
       modelVersion: liveResult.modelVersion,
       processingDurationMs: liveResult.processingDurationMs,
       reviewStatus: liveResult.uncertainty.requiresReview ? 'review_required' : 'auto_accepted',
-      source: 'single',
+      source: 'camera',
     });
     setSavedId(liveResult.id);
   };

@@ -82,3 +82,14 @@ npx playwright test
 ```
 
 Hosting configurations with strict CSP (`'wasm-unsafe-eval'` + `blob:` worker support), `Permissions-Policy: camera=(self)`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and immutable `/models/*` caching are provided in [netlify.toml](netlify.toml) and [vercel.json](vercel.json). Automated CI runs via [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+---
+
+## Documentation Suite
+- [System Architecture](ARCHITECTURE.md)
+- [Model Card (`ricelens-v2.0.0`)](MODEL_CARD.md)
+- [Research Validation & Figures](RESEARCH_VALIDATION.md)
+- [Test & WCAG 2.1 AA Report](TEST_REPORT.md)
+- [Performance Report](PERFORMANCE_REPORT.md)
+- [Security & Privacy Report](SECURITY_REPORT.md)
+- [Deployment Guide](DEPLOYMENT.md)

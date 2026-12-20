@@ -199,9 +199,12 @@ export function HistoryPage() {
                           : ''}
                     </span>
                   </div>
-                  <p className="text-[12.5px] text-[var(--text-muted)] truncate m-0">
-                    {rec.fileName}
-                  </p>
+                  <div className="flex items-center justify-between gap-2 text-[12.5px] text-[var(--text-muted)]">
+                    <span className="truncate">{rec.fileName}</span>
+                    <span className="font-mono-tech text-[10.5px] uppercase tracking-[0.08em] shrink-0">
+                      {rec.source === 'camera' ? 'Camera' : 'Upload'}
+                    </span>
+                  </div>
                   <p className="font-mono-tech text-[11px] text-[var(--text-muted)] m-0 pt-1">
                     {formatTimestamp(rec.timestamp)}
                   </p>
@@ -256,7 +259,10 @@ export function HistoryPage() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <span className="gv-eyebrow">{formatTimestamp(inspected.timestamp)}</span>
+                  <span className="gv-eyebrow">
+                    {inspected.source === 'camera' ? 'Camera scan · ' : 'Uploaded photo · '}
+                    {formatTimestamp(inspected.timestamp)}
+                  </span>
                   <h2 id="rl-inspect-title" className="font-display text-[26px] font-semibold m-0">
                     {inspected.predictedVariety} · {formatPercent(inspected.confidence, 1)}
                   </h2>

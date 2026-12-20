@@ -14,8 +14,10 @@ import {
 } from 'lucide-react';
 import { modelService, type LoadProgress } from '@/inference/modelService';
 import { saveHistoryRecord } from '@/storage/historyDb';
-import { createThumbnailDataUrl, loadImageElement, loadImageFromUrl } from '@/utils/imageQuality';
+import { loadImageElement, loadImageFromUrl, createThumbnailDataUrl } from '@/utils/imageQuality';
 import { exportInferenceJson } from '@/utils/exporters';
+import { loadSupportedVarieties } from '@/utils/varieties';
+import type { DynamicVarietyItem } from '@/types/grainvision';
 import { formatMs, formatPercent } from '@/utils/format';
 import { MOTION_EASE } from '@/utils/motion';
 import { safeRevokeObjectUrl, validateImageFile } from '@/utils/security';
@@ -48,6 +50,18 @@ export function InspectPage() {
   const [isRunning, setIsRunning] = useState(false);
   const [result, setResult] = useState<InferenceResult | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [sourceType, setSourceType] = useState<'single' | 'camera'>('single');
+  const [varietiesMap, setVarietiesMap] = useState<Record<string, DynamicVarietyItem>>({});
+
+  useEffect(() => {
+    void loadSupportedVarieties()
+      .then((list) => {
+        const map: Record<string, DynamicVarietyItem> = {};
+        for (const item of list) map[item.name] = item;
+        setVarietiesMap(map);
+      })
+      .catch(() => {});
+  }, []);
   const [announcement, setAnnouncement] = useState('');
 
   const [viewMode, setViewMode] = useState<ViewMode>('original');
@@ -151,6 +165,7 @@ export function InspectPage() {
     const state = location.state as { capturedFile?: File } | null;
     if (state?.capturedFile && handledStateRef.current !== state.capturedFile) {
       handledStateRef.current = state.capturedFile;
+      setSourceType('camera');
       void handleFile(state.capturedFile);
     }
   }, [location.state, handleFile]);
@@ -184,13 +199,14 @@ export function InspectPage() {
       modelVersion: result.modelVersion,
       processingDurationMs: result.processingDurationMs,
       reviewStatus: result.uncertainty.requiresReview ? 'review_required' : 'auto_accepted',
-      source: 'single',
+      source: sourceType,
     });
     setSavedId(result.id);
   };
 
   const handleIdentifyAnother = () => {
     safeRevokeObjectUrl(imageUrl);
+    setSourceType('single');
     setImageUrl(null);
     setFileName('');
     setFileError(null);
@@ -534,6 +550,28 @@ export function InspectPage() {
                       ricePresenceScore={result.ricePresenceScore}
                       maxCosineSimilarity={result.maxCosineSimilarity}
                     />
+                  )}
+
+                  {result.predictedVariety && varietiesMap[result.predictedVariety] && (
+                    <div className="flex items-center gap-3.5 p-3 rounded-[12px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+                      <img
+                        src={varietiesMap[result.predictedVariety].image}
+                        alt={`${result.predictedVariety} verified reference specimen`}
+                        className="w-12 h-12 rounded-[8px] object-cover bg-[#080C0A] shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="gv-eyebrow block">Reference specimen</span>
+                        <span className="font-display text-[14.5px] font-semibold text-[var(--text-primary)] truncate block">
+                          {result.predictedVariety}
+                        </span>
+                      </div>
+                      <Link
+                        to={`/varieties?variety=${encodeURIComponent(varietiesMap[result.predictedVariety].id)}`}
+                        className="text-[12.5px] font-medium text-[var(--text-accent)] hover:underline no-underline shrink-0"
+                      >
+                        View
+                      </Link>
+                    </div>
                   )}
 
                   <div className="flex flex-wrap gap-2.5 pt-2">
