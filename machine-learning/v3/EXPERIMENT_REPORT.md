@@ -92,3 +92,49 @@ Exported freshly constructed v3 Functional graphs (`export_tfjs_v3.py`, Keras `3
 | `field_classifier_cnn` | `212,564 B` | 10 | `1.99e-9` | `1.49e-8` | 0 | `1e-4` | **PASS** | `3,703.37 ms` |
 
 `MobileNetV3Small` graph export requires `tensorflowjs_converter` in an isolated environment and remains unverified. Browser WebGL/WASM latency and live-camera parity remain gated by real field-validated candidate weights.
+
+---
+
+## 6. Background Bias Correction, Joint Calibration & Expanded Negatives (Post-`5d93ede`)
+
+### A. Side-by-Side Comparison vs Commit `5d93ede`
+
+| Metric | Commit `5d93ede` (Black-bg Koklu) | Background-Corrected (Split-Isolated CC0/Hand/Ceramic) | Change |
+|---|---:|---:|---|
+| Border brightness gap (known vs unknown vs non-rice) | `109.70` (`WARNING: true`) | **`24.64`** (`WARNING: false`) | **-77.5%** |
+| Linear probe `full` accuracy (test) | `99.00%` | `76.00%` | `-23.00 pp` |
+| Linear probe `foreground_only` accuracy (test) | `98.67%` | **`90.50%`** | `-8.17 pp` |
+| Linear probe `background_only` accuracy (test) | **`93.33%`** | **`50.00%`** | **`-43.33 pp`** |
+| Probe `foreground - background` gap | `+5.33 pp` | **`+40.50 pp`** | **`+35.17 pp` (7.6×)** |
+| Segmenter `val_loss` trajectory (4 epochs) | `1.427 → 3.129 → 3.016 → 3.377` (diverging) | `1.241 → 1.292 → 1.287 → 1.222` (stable) | No collapse |
+| Segmenter val `pixel_iou` / `pixel_dice` (4 CPU epochs) | `0.6351` / `0.7768` | `0.3236` / `0.4890` | Harder task; undertrained at 4 CPU epochs |
+| Unknown rice dropped as `non_rice` (val) | `100.0%` (`45/45`) | **`43.3%`** | **`-56.7 pp`** |
+| Unknown rice correctly rejected as `unknown` (val) | `0.0%` (`0/45`) | **`48.3%`** | **`+48.3 pp`** |
+| Detector FAR / FRR (closest val operating point) | `0.0%` / `23.1%` | `45.0%` / `14.3%` | Segmenter needs GPU epochs + field masks |
+| Known end-to-end acc / coverage (closest val point) | `84.0%` / `84.0%` (shortcutted) | `21.3%` / `34.0%` | Undertrained 4-epoch CPU noisy masks |
+| Joint `calibrate()` gate decision | **False pass** (missing FRR/unknown_rej gates) | **Fail closed (`RuntimeError`)** | Fixed blind spot |
+
+> **Why `background_only` stayed at `50%` (vs `20%` random chance):** Filling the masked grain hole with the border mean color removes texture and color, yet preserves the kernel silhouette shape (e.g., wide `Ipsala` vs slender `Basmati`). Residual shape cues reflect morphology rather than pure background brightness.
+
+### B. Expanded Licensed Hard-Negative Suite (`prepare_bg_corrected_benchmark.py`)
+`1,350` total validated images (`640` train / `330` val / `380` test), **zero background hash overlap across splits** (`215` / `100` / `100` shared pools):
+- Wheat cereal grains (`Project-AgML/wheat_seed_variety_classification`, CC BY 4.0 — disjoint varieties `Akbar-19` / `Dilkash-20` / `Urooj-22`)
+- Pea seeds / pulses (`Project-AgML/pea_seed_viability_classification`, CC BY 4.0 — official train vs independent test)
+- Coffee beans (`SamruddhK/coffee-bean-grading-dataset`, MIT)
+- Empty human hands (`Xuban/rock-paper-scissors-room`, CC BY 4.0 — shared in both positive rice backgrounds and negative frames)
+- Bean leaves (`AI-Lab-Makerere/beans`, MIT — official splits)
+- Empty stone/sand/gravel/wood/fabric/tile/metal/marble/floor/concrete (`dream-textures/textures-color-1k`, CC0-1.0; `1` undecodable entry skipped) + ceramic patterns (`JayLL13/ceramic-pattern-dataset`, CC BY 4.0)
+
+Explicitly **missing open-license categories** (reserved for consented field collection): barley grains, real empty bowls/plates, and consented human faces.
+
+### C. Note on `check_field_readiness.py` Near-Duplicate Flag
+`cross_split_near_duplicates_sampled = 50` was triggered by 64-bit `dHash` collisions on low-frequency uniform regions/textures, even though exact SHA-256 content hashes across splits and background pools are strictly zero. Near-duplicate review remains a manual audit step for real field photos.
+
+### D. New Artifacts & Free-GPU Notebook
+- `augment.py`: foreground-preserving background compositing + `split_background_pool()` + `mask_out_foreground()` / `mask_out_background()`
+- `diagnose_background_bias.py`: `full` / `foreground_only` / `background_only` MobileNetV3Small linear probe
+- `decisions.py`: 4 canonical decision states (`known_rice`, `unknown_rice`, `non_rice`, `low_confidence`), joint 6-constraint fail-closed `calibrate()`
+- `FIELD_ANNOTATION_GUIDE.md` & `check_field_readiness.py`: field protocol, quality flags, shortcut audit, dHash check
+- `ricelens_v3_train.ipynb`: free-GPU Colab/Kaggle notebook (valid nbformat v4 JSON + AST verified; **GPU training has NOT been executed yet**)
+- `test_pipeline.py`: `15/15` unit & regression tests passing
+

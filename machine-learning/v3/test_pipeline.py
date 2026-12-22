@@ -122,4 +122,118 @@ def test_under_accepts_str_root(tmp_path):
     f.write_text("ok")
     assert under(str(tmp_path), "sample.txt") == f.resolve()
 
+def test_background_augmentation_and_diagnostics():
+    from augment import composite_foreground, mask_out_foreground, mask_out_background
+    rng = np.random.default_rng(7)
+    fg = np.zeros((100, 100, 3), dtype=np.uint8)
+    mask = np.zeros((100, 100), dtype=np.uint8)
+    fg[30:70, 42:58] = (235, 225, 200)
+    mask[30:70, 42:58] = 255
+    bg = np.full((120, 120, 3), (40, 110, 60), dtype=np.uint8)
+    comp, cmask = composite_foreground(fg, mask, bg, rng, output_size=128)
+    assert comp.shape == (128, 128, 3) and comp.dtype == np.uint8
+    assert cmask.shape == (128, 128) and set(np.unique(cmask)).issubset({0, 255})
+    assert cmask.any()
+    # Empty mask stays empty (non-rice)
+    _, emask = composite_foreground(fg, np.zeros_like(mask), bg, rng, output_size=128)
+    assert not emask.any()
+    # Diagnostic transforms
+    fg_only = mask_out_background(comp, cmask)
+    assert not fg_only[cmask == 0].any()
+    assert fg_only[cmask > 0].any()
+    bg_only = mask_out_foreground(comp, cmask, fill_mode="zero")
+    assert not bg_only[cmask > 0].any()
+
+def test_background_pool_split_disjoint_and_dedup():
+    from augment import split_background_pool
+    dup = np.full((16, 16, 3), 10, dtype=np.uint8)
+    items = [dup, dup.copy(), *(np.full((16, 16, 3), 20 + i, dtype=np.uint8) for i in range(10))]
+    pools = split_background_pool(items, seed=42)
+    hashes = {s: {a.tobytes() for a in arrs} for s, arrs in pools.items()}
+    assert sum(len(v) for v in hashes.values()) == 11  # duplicate removed
+    assert not (hashes["train"] & hashes["val"])
+    assert not (hashes["train"] & hashes["test"])
+    assert not (hashes["val"] & hashes["test"])
+
+def test_four_decision_states_and_joint_calibration_regression():
+    from decisions import LOW_CONFIDENCE, outcome_category, evaluate_constraints
+    assert predict_record(0.2, None, 0.05, 0.7) == LOW_CONFIDENCE
+    assert predict_record(0.2, [0.9, 0.025, 0.025, 0.025, 0.025], 0.05, 0.7, usable=False) == LOW_CONFIDENCE
+    assert predict_record(0.2, [0.9, 0.025, 0.025, 0.025, 0.025], 0.05, 0.7, quality_score=0.1, min_quality=0.5) == LOW_CONFIDENCE
+    assert predict_record(0.2, [0.55, 0.45, 0.0, 0.0, 0.0], 0.05, 0.5, margin_threshold=0.2) == LOW_CONFIDENCE
+    assert outcome_category(CLASSES[0]) == "known_rice"
+    assert outcome_category("unknown") == "unknown_rice"
+    assert outcome_category("non_rice") == "non_rice"
+    assert outcome_category(LOW_CONFIDENCE) == "low_confidence"
+
+    # Regression for commit 5d93ede failure: unknown rice dropped as non_rice by Stage 1
+    broken_stage1 = [
+        {"label": CLASSES[0], "area": 0.15, "probs": [0.96, 0.01, 0.01, 0.01, 0.01]},
+        {"label": "unknown", "area": 0.0, "probs": None},
+        {"label": "non_rice", "area": 0.0, "probs": None},
+    ]
+    ev = evaluate_constraints(broken_stage1, 0.05, 0.5)
+    assert not ev["satisfied"]
+    assert ev["unknown_as_non_rice"] == 1.0
+    assert ev["unknown_correct_rej"] == 0.0
+    with pytest.raises(RuntimeError, match="unknown_rej"):
+        calibrate(broken_stage1)
+
+    # Low coverage / high unknown-overlap must fail closed
+    low_cov = [
+        {"label": CLASSES[0], "area": 0.2, "probs": [0.55, 0.1125, 0.1125, 0.1125, 0.1125]},
+        {"label": "unknown", "area": 0.2, "probs": [0.75, 0.0625, 0.0625, 0.0625, 0.0625]},
+        {"label": "non_rice", "area": 0.0, "probs": None},
+    ]
+    with pytest.raises(RuntimeError, match="Do not deploy"):
+        calibrate(low_cov, min_known_accuracy=0.9, min_coverage=0.9, min_unknown_reject=0.9)
+    # Valid joint operating point reports unknown_rejected_as_non_rice=0 and low_confidence_rate
+    good = [
+        {"label": CLASSES[0], "area": 0.2, "probs": [0.96, 0.01, 0.01, 0.01, 0.01]},
+        {"label": "unknown", "area": 0.2, "probs": [0.2] * 5},
+        {"label": "non_rice", "area": 0.0, "probs": None},
+    ]
+    thr = calibrate(good)
+    rep = report(good, *thr)
+    assert rep["unknown_rejected_as_non_rice"]["rate"] == 0.0
+    assert rep["unknown_correct_rejection"]["rate"] == 1.0
+    assert rep["low_confidence_rate"]["rate"] == 0.0
+
+def test_field_readiness_detects_bg_shortcut_and_near_dup(tmp_path):
+    from check_field_readiness import audit_dataset
+    rows = []
+    # Known rice on dark background (0), non_rice on bright background (220) -> shortcut!
+    specs = [
+        ("train", CLASSES[0], 5, True),
+        ("val", CLASSES[0], 5, True),
+        ("val", "unknown", 200, True),
+        ("val", "non_rice", 220, False),
+    ]
+    for i, (split, lbl, bg_val, has_fg) in enumerate(specs):
+        im = np.full((96, 96, 3), bg_val, dtype=np.uint8)
+        mask = np.zeros((96, 96), dtype=np.uint8)
+        if has_fg:
+            im[30:60, 30:60] = 240
+            mask[30:60, 30:60] = 255
+        # Make pixels slightly different to bypass exact SHA-256 while keeping dHash identical
+        im[0, 0, 0] = (im[0, 0, 0] + i) % 256
+        Image.fromarray(im).save(tmp_path / f"{i}.png")
+        Image.fromarray(mask).save(tmp_path / f"{i}_m.png")
+        rows.append(dict(
+            image=f"{i}.png", mask=f"{i}_m.png", label=lbl,
+            lot_id=f"lot{i}", session_id=f"ses{i}", device_id=f"dev{i}",
+            split=split, source="unit", license="test",
+            unknown_variety=("TestVar" if lbl == "unknown" else ""),
+        ))
+    manifest = tmp_path / "manifest.csv"
+    with manifest.open("w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=FIELDS)
+        w.writeheader()
+        w.writerows(rows)
+    res = audit_dataset(tmp_path, manifest, require_complete=False, max_border_gap=35.0)
+    assert res["background_shortcut_warning"] is True
+    assert res["cross_split_near_duplicates_sampled"] >= 1
+    assert res["ready_for_field_evaluation"] is False
+
+
 

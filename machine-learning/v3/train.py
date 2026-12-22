@@ -99,6 +99,12 @@ def main():
     p.add_argument("--out",required=True)
     p.add_argument("--epochs",type=int,default=20)
     p.add_argument("--classifier",choices=["cnn","mobilenet","both"],default="both")
+    p.add_argument("--max-far",type=float,default=0.05)
+    p.add_argument("--max-frr",type=float,default=0.10)
+    p.add_argument("--max-unknown-accept",type=float,default=0.10)
+    p.add_argument("--min-unknown-reject",type=float,default=0.50)
+    p.add_argument("--min-known-accuracy",type=float,default=0.50)
+    p.add_argument("--min-coverage",type=float,default=0.50)
     a=p.parse_args()
     if a.epochs<1: raise ValueError("epochs must be positive")
     out=Path(a.out).resolve()
@@ -122,9 +128,17 @@ def main():
         hist=model.fit(ds(cx,cy,True),validation_data=ds(dx,dy),epochs=a.epochs,callbacks=[tf.keras.callbacks.EarlyStopping(patience=4,restore_best_weights=True)])
         vr=records(model,va,vx,vm)
         try:
-            thresholds=calibrate(vr)
+            thresholds=calibrate(
+                vr,
+                max_far=a.max_far,
+                max_frr=a.max_frr,
+                max_unknown_accept=a.max_unknown_accept,
+                min_unknown_reject=a.min_unknown_reject,
+                min_known_accuracy=a.min_known_accuracy,
+                min_coverage=a.min_coverage,
+            )
         except RuntimeError as exc:
-            comparisons[kind]={"status":"failed_validation","reason":str(exc)}
+            comparisons[kind]={"status":"failed_validation","reason":str(exc),"history":hist.history}
             continue
         result=report(vr,*thresholds)
         comparisons[kind]={"status":"calibrated","validation":result,"history":hist.history}
