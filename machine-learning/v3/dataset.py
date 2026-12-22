@@ -13,6 +13,7 @@ FIELDS = ("image", "mask", "label", "lot_id", "session_id", "device_id",
           "split", "source", "license", "unknown_variety")
 
 def under(root, value):
+    root = Path(root)
     path = (root / value).resolve()
     if not path.is_relative_to(root.resolve()) or not path.is_file():
         raise ValueError(f"Missing or out-of-root file: {value}")

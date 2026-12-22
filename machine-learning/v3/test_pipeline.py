@@ -106,3 +106,20 @@ def test_archive_traversal_and_hash(tmp_path):
     assert not (tmp_path/"stage").exists()
     assert not (tmp_path/"escape.txt").exists()
     with pytest.raises(ValueError,match="SHA-256"): stage("sethy-milled",z,tmp_path/"stage",expected_sha256="0"*64)
+
+def test_archive_7z_message(tmp_path):
+    from acquire import stage, SOURCES
+    assert "koklu-2021" in SOURCES
+    fake7z = tmp_path / "Milled Rice Dataset.7z"
+    fake7z.write_bytes(b"7z\xbc\xaf\x27\x1c" + b"\x00" * 16)
+    with pytest.raises(ValueError, match="7-Zip"):
+        stage("sethy-milled", fake7z, tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+def test_under_accepts_str_root(tmp_path):
+    from dataset import under
+    f = tmp_path / "sample.txt"
+    f.write_text("ok")
+    assert under(str(tmp_path), "sample.txt") == f.resolve()
+
+

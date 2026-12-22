@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 SOURCES = {
     "zafar-trays": {"doi":"10.17632/jcgmmpbv6g.1","url":"https://data.mendeley.com/datasets/jcgmmpbv6g/1","license":"CC BY 4.0","role":"auxiliary_segmentation"},
     "sethy-milled": {"doi":"10.17632/c5y6gjwdzh.1","url":"https://data.mendeley.com/datasets/c5y6gjwdzh/1","license":"CC BY 4.0","role":"auxiliary_classification"},
+    "koklu-2021": {"doi":"10.1016/j.compag.2021.106285","url":"https://www.muratkoklu.com/datasets/","license":"Verify original terms (HF mirror tagged cc0-1.0)","role":"auxiliary_controlled_benchmark"},
 }
 IMAGE_SUFFIXES={".jpg",".jpeg",".png",".bmp",".tif",".tiff",".webp"}
 
@@ -76,7 +77,17 @@ def stage(source,archive,output,max_gib=30,max_files=250000,expected_sha256=None
     archive,output=Path(archive).resolve(),Path(output).resolve()
     if source not in SOURCES:
         raise ValueError("Unknown publisher source.")
-    if not archive.is_file() or not zipfile.is_zipfile(archive):
+    if not archive.is_file():
+        raise ValueError("Archive file does not exist.")
+    with archive.open("rb") as fh:
+        magic = fh.read(6)
+    if magic == b"7z\xbc\xaf\x27\x1c":
+        raise ValueError(
+            "Archive is 7-Zip (.7z), not ZIP (e.g. Sethy Milled Rice Dataset.7z). "
+            "Verify SHA-256 first, extract safely with `7z x` into an isolated directory, "
+            "or repack as ZIP before running acquire.py."
+        )
+    if not zipfile.is_zipfile(archive):
         raise ValueError("Supply an actual publisher ZIP; HTML downloads are not datasets.")
     if output.exists():
         raise FileExistsError("Output exists; never overwrite imported source data.")
