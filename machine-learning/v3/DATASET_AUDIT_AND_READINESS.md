@@ -8,12 +8,35 @@ Target Scope: **5 supported rice classes** (`Arborio`, `Basmati`, `Ipsala`, `Jas
 
 ## 1. Complete Dataset Inventory, Licenses & SHA-256 Provenance
 
-### A. Blocked Publisher Archives (Manual Browser Download Required — Do Not Bypass)
+### A. Publisher Mendeley Archives (Transferred from Google Drive `My Drive/RiceLens_Datasets/`, 2026-12-23)
 
-| Source Key | DOI | Filename | Expected Bytes | Publisher SHA-256 | License | Status |
-|---|---|---|---:|---|---|---|
-| `zafar-trays` | `10.17632/jcgmmpbv6g.1` | `Rice Grain Dataset.zip` | `1,360,552,792` | `c85e586c2a7c4046a508a49dcbc6a3a15f86b1359ea2d5909db7f652e252cf3c` | CC BY 4.0 | Cloudflare `HTTP 403` (`cf-mitigated: challenge`); see `MENDELEY_MANUAL_IMPORT.md` |
-| `sethy-milled` | `10.17632/c5y6gjwdzh.1` | `Milled Rice Dataset.7z` | `159,586,235` | `5bcd7098c40673b41656519d3123b4f44dd406bea6265d346af4580378e80dd5` | CC BY 4.0 | Cloudflare `HTTP 403` (`cf-mitigated: challenge`); **7-Zip `.7z`**, see `MENDELEY_MANUAL_IMPORT.md` |
+| Source Key | DOI | Filename | Expected Bytes | Local SHA-256 | Publisher SHA-256 | License | Status |
+|---|---|---|---:|---|---|---|---|
+| `zafar-trays` | `10.17632/jcgmmpbv6g.1` | `Rice Grain Dataset.zip` | `1,360,552,792` | `03ce559b7f21129045e00df849277c45052f5116a8ccd6b0d2ee1f56b9a75ac9` | `c85e586c2a7c4046a508a49dcbc6a3a15f86b1359ea2d5909db7f652e252cf3c` | CC BY 4.0 | **SHA-256 mismatch — NOT staged** (`28` corrupt CRC/header entries inside `yolo_dataset/train/images/`; confirmed identical bad hash across 2 independent Drive downloads) |
+| `sethy-milled` | `10.17632/c5y6gjwdzh.1` | `Milled Rice Dataset.7z` | `159,586,235` | `5bcd7098c40673b41656519d3123b4f44dd406bea6265d346af4580378e80dd5` | `5bcd7098c40673b41656519d3123b4f44dd406bea6265d346af4580378e80dd5` | CC BY 4.0 | **SHA-256 verified & staged** into `public_sources/sethy/` (`120,000` files, `auxiliary_classification`, `field_split_eligible: false`) |
+
+#### Full Exact SHA-256 Audit of `sethy-milled` (`120,000` files — Critical Duplicate Finding)
+
+| Folder | Total Files | Unique SHA-256 | Exact Internal Dup Copies | Exact Overlap w/ Köklü 2021 | Unique `< 96 px` | New Unique `>= 96 px` |
+|---|---:|---:|---:|---:|---:|---:|
+| `Arborio` | `15,000` | `15,000` | `0` | **`15,000` (100%)** | `0` | **`0`** |
+| `Basmati` | `15,000` | `15,000` | `0` | **`15,000` (100%)** | `0` | **`0`** |
+| `Ipsala` | `15,000` | `14,703` | `297` | **`14,703` (100%)** | `0` | **`0`** |
+| `Jasmine` | `15,000` | `15,000` | `0` | **`15,000` (100%)** | `0` | **`0`** |
+| `Karacadag` | `15,000` | `15,000` | `0` | **`15,000` (100%)** | `0` | **`0`** |
+| `Jhili` | `15,000` | `144` | **`14,856` (99.0%)** | `0` | `42` | **`102`** |
+| `Massori` | `15,000` | `276` | **`14,724` (98.2%)** | `0` | `271` | **`5`** |
+| `SonaMasoori` | `15,000` | `56` | **`14,944` (99.6%)** | `0` | `48` | **`8`** |
+| **TOTAL** | **`120,000`** | **`75,179`** | **`44,821`** | **`74,703`** | **`361`** | **`115`** |
+
+> **Impact:** Do **NOT** mix Sethy's 5 target folders with Köklü et al. (2021) — they are `100%` byte-for-byte duplicates. Only `115` unique `>= 96 px` out-of-scope images exist across `Jhili` (`102`), `Massori` (`5`), and `SonaMasoori` (`8`), suitable solely as deduplicated `unknown` auxiliary samples (dark background `border_mean ≈ 5.3–9.4`).
+
+#### Read-Only Contents Inspection of `zafar-trays` (Pending Clean Re-Upload)
+
+- **3 non-target cultivars in `cnn_dataset/` (`12,999` JPGs):** `1509` (`3,000` train / `300` val / `383` test), `IRRI-6` (`3,000` train / `300` val / `614` test), `Super White` (`3,000` train / `300` val / `2,102` test). **Do NOT map into the 5 supported classes.**
+- **Genuine YOLOv8 instance-segmentation polygons in `yolo_dataset/`:** `285` train + `80` valid + `42` test = `407` label `.txt` files (sample test tray `IMG_0020`: `61` kernel polygon instances, `22–26` normalized coords each).
+- **Corruption blocking staging:** `28` members under `yolo_dataset/train/images/` (`IMG_0169...` through `IMG_9906...`) failed CRC-32 or header magic checks. Re-download a clean copy of `Rice Grain Dataset.zip` from `https://data.mendeley.com/datasets/jcgmmpbv6g/1`, verify SHA-256 `c85e586c2a7c4046a508a49dcbc6a3a15f86b1359ea2d5909db7f652e252cf3c` locally, then replace the Drive copy and re-run `import_mendeley_manual.py`.
+
 
 ### B. Locally Acquired Open-Access Archives & Files (`machine-learning/data/raw_downloads/`, Gitignored)
 
@@ -60,7 +83,7 @@ From the latest measured CPU auxiliary run (`ffc2d1b`, 4 epochs on `bg_corrected
 - `coverage = 0.340 < 0.500` (**FAIL**)
 
 **Remaining manual/external steps before GPU training & any release decision:**
-1. Manually download Zafar (`10.17632/jcgmmpbv6g.1`) and Sethy (`10.17632/c5y6gjwdzh.1`, `.7z`) in a web browser and import via `import_mendeley_manual.py` (`MENDELEY_MANUAL_IMPORT.md`).
+1. Replace the corrupt Google Drive copy of Zafar (`10.17632/jcgmmpbv6g.1`, local SHA-256 `03ce559b...` vs expected `c85e586c...`, `28` bad-CRC/header entries) with a fresh browser download verified to match `c85e586c2a7c4046a508a49dcbc6a3a15f86b1359ea2d5909db7f652e252cf3c`, then run `import_mendeley_manual.py --source zafar-trays`. (`sethy-milled` is already verified and staged, though only `115` unique `>= 96 px` non-Köklü images exist.)
 2. Collect and manually annotate smartphone field photos following `SMARTPHONE_FIELD_CHECKLIST.md` (`field_raw/` → `intake.py` → `check_field_readiness.py`).
 3. Run `ricelens_v3_train.ipynb` on a free GPU runtime (Colab T4 or Kaggle P100/T4) with full epochs and checkpoint recovery, verifying all six joint gates and all four outcome states (`known_rice`, `unknown_rice`, `non_rice`, `low_confidence`).
 4. Verify `MobileNetV3Small` TF.js conversion in an isolated `tensorflowjs_converter` environment and test WebGL/WASM browser latency before considering any deployment.
