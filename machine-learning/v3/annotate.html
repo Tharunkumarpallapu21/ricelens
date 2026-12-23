@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RiceLens local mask annotation</title>
+<style>
+body{font:16px system-ui,sans-serif;background:#121a14;color:#eff5e9;max-width:900px;margin:auto;padding:20px}fieldset{border:1px solid #51624f;border-radius:10px;margin:12px 0;padding:12px}button,input,select{font:inherit;margin:5px}button{padding:8px 12px;border-radius:8px}canvas{width:100%;height:auto;max-width:800px;touch-action:none;display:block;background:#000}small{display:block;color:#b6c8b3}label{display:inline-block}
+</style></head><body>
+<h1>RiceLens · Local annotation</h1><p>Load a verified sample, paint only rice pixels, erase mistakes, and download the normalized image and its binary mask. For a reviewed non-rice image, leave the mask empty. Files stay on your device.</p>
+<fieldset><label>Photo <input id="file" type="file" accept="image/*"></label><label>Mode <select id="mode"><option value="paint">Paint rice</option><option value="erase">Erase</option></select></label><label>Brush size <input id="brush" type="range" min="2" max="120" value="18"></label><button id="clear" disabled>Clear mask</button></fieldset>
+<canvas id="view" width="640" height="360" aria-label="Image annotation canvas"></canvas>
+<p id="info" role="status">No image selected.</p>
+<fieldset><button id="image" disabled>Download image PNG</button><button id="mask" disabled>Download mask PNG</button><small>Keep matching names. Record source, verified cultivar, lot, device, session, split and license in intake.template.csv. This is a semantic mask, not an instance annotation.</small></fieldset>
+<script>
+const $=id=>document.getElementById(id),v=$('view'),vc=v.getContext('2d'),src=document.createElement('canvas'),sc=src.getContext('2d'),mask=document.createElement('canvas'),mc=mask.getContext('2d'),overlay=document.createElement('canvas'),oc=overlay.getContext('2d');
+let id='',prev=null,loaded=false;
+function render(){
+ vc.drawImage(src,0,0,v.width,v.height);
+ oc.clearRect(0,0,overlay.width,overlay.height);oc.drawImage(mask,0,0);
+ oc.globalCompositeOperation='source-in';oc.fillStyle='#79ff9d';oc.fillRect(0,0,overlay.width,overlay.height);oc.globalCompositeOperation='source-over';
+ vc.globalAlpha=.45;vc.drawImage(overlay,0,0,v.width,v.height);vc.globalAlpha=1;
+}
+$('file').onchange=async()=>{let file=$('file').files[0];if(!file)return;loaded=false;for(const n of ['image','mask','clear'])$(n).disabled=true;try{const im=await createImageBitmap(file,{imageOrientation:'from-image'});const ratio=Math.min(1,1800/Math.max(im.width,im.height)),w=Math.round(im.width*ratio),h=Math.round(im.height*ratio);if(Math.min(w,h)<96){im.close();throw Error('Image is too small.');}for(const c of [src,mask,overlay]){c.width=w;c.height=h;}v.width=w;v.height=h;sc.drawImage(im,0,0,w,h);im.close();id='rice-'+crypto.getRandomValues(new Uint32Array(2)).join('-');loaded=true;render();$('info').textContent=id+' · '+w+' × '+h;for(const n of ['image','mask','clear'])$(n).disabled=false;}catch(e){$('info').textContent=String(e)}};
+function point(e){const r=v.getBoundingClientRect();return [(e.clientX-r.left)*v.width/r.width,(e.clientY-r.top)*v.height/r.height]}
+function draw(a,b){mc.globalCompositeOperation=$('mode').value==='erase'?'destination-out':'source-over';mc.strokeStyle='white';mc.fillStyle='white';mc.lineWidth=Number($('brush').value);mc.lineCap='round';mc.beginPath();mc.moveTo(...a);mc.lineTo(...b);mc.stroke();mc.beginPath();mc.arc(...b,mc.lineWidth/2,0,Math.PI*2);mc.fill();mc.globalCompositeOperation='source-over';render()}
+v.onpointerdown=e=>{if(!loaded)return;v.setPointerCapture(e.pointerId);prev=point(e);draw(prev,prev)};
+v.onpointermove=e=>{if(!prev)return;let p=point(e);draw(prev,p);prev=p};v.onpointerup=v.onpointercancel=v.onlostpointercapture=()=>{prev=null};
+$('clear').onclick=()=>{mc.clearRect(0,0,mask.width,mask.height);render()};
+function save(c,name){c.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png')}
+$('image').onclick=()=>{if(loaded)save(src,id+'.png')};
+$('mask').onclick=()=>{if(!loaded)return;let c=document.createElement('canvas');c.width=mask.width;c.height=mask.height;let ctx=c.getContext('2d');let pixels=mc.getImageData(0,0,c.width,c.height);for(let i=0;i<pixels.data.length;i+=4){let value=pixels.data[i+3]>=128?255:0;pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=value;pixels.data[i+3]=255}ctx.putImageData(pixels,0,0);save(c,id+'-mask.png')};
+</script></body></html>
