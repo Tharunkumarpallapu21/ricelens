@@ -245,6 +245,29 @@ def test_mendeley_manual_import_checks(tmp_path):
     with pytest.raises(ValueError, match="7-Zip"):
         stage_7z("sethy-milled", bad, tmp_path / "out7z", "0" * 64)
 
+def test_deduplicate_sethy_unknowns(tmp_path):
+    from deduplicate_sethy import deduplicate_sethy_unknowns
+    koklu_cls = tmp_path / "koklu" / "files" / "Rice_Image_Dataset" / "Arborio"
+    jhili_dir = tmp_path / "sethy" / "files" / "image_Dataset" / "Jhili"
+    koklu_cls.mkdir(parents=True)
+    jhili_dir.mkdir(parents=True)
+    # 1 Koklu-overlap image, 2 identical valid images, 1 sub-96px image
+    overlap_img = np.full((100, 100, 3), 10, dtype=np.uint8)
+    valid_img = np.full((100, 100, 3), 90, dtype=np.uint8)
+    tiny_img = np.full((48, 80, 3), 150, dtype=np.uint8)
+    Image.fromarray(overlap_img).save(koklu_cls / "k1.png")
+    Image.fromarray(overlap_img).save(jhili_dir / "overlap.png")
+    Image.fromarray(valid_img).save(jhili_dir / "u1.png")
+    Image.fromarray(valid_img).save(jhili_dir / "u2_dup.png")
+    Image.fromarray(tiny_img).save(jhili_dir / "tiny.png")
+    rep = deduplicate_sethy_unknowns(tmp_path / "sethy", tmp_path / "koklu", tmp_path / "out")
+    assert rep["retained_total"] == 1
+    assert rep["field_split_eligible"] is False
+    assert rep["by_folder"]["Jhili"]["koklu_overlap"] == 1
+    assert rep["by_folder"]["Jhili"]["internal_file_dup"] == 1
+    assert rep["by_folder"]["Jhili"]["below_min_dim"] == 1
+
+
 
 
 

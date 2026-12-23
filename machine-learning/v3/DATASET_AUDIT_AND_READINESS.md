@@ -31,11 +31,25 @@ Target Scope: **5 supported rice classes** (`Arborio`, `Basmati`, `Ipsala`, `Jas
 
 > **Impact:** Do **NOT** mix Sethy's 5 target folders with Köklü et al. (2021) — they are `100%` byte-for-byte duplicates. Only `115` unique `>= 96 px` out-of-scope images exist across `Jhili` (`102`), `Massori` (`5`), and `SonaMasoori` (`8`), suitable solely as deduplicated `unknown` auxiliary samples (dark background `border_mean ≈ 5.3–9.4`).
 
-#### Read-Only Contents Inspection of `zafar-trays` (Pending Clean Re-Upload)
+#### Read-Only Contents Inspection & Corruption Investigation of `zafar-trays` (Pending Clean Re-Upload)
 
+- **Drive check (2026-12-23):** `My Drive/RiceLens_Datasets/` still contains only the original file `1zQ0YWkX3MJgh5UkCl7oU18Jy_Ob-Uk4U` (`modifiedTime: 2026-12-23T10:42:04.622Z`, single revision, nothing in Trash). No replacement file has arrived on Drive yet.
+- **Publisher metadata (`jcgmmpbv6g`):** Only `v1` exists (`publish_date: 2026-06-12T02:45:55.777Z`, `modified_on: 2026-06-11T10:41:15.684Z`), still listing `size: 1,360,552,792` B and `sha256_hash: c85e586c2a7c4046a508a49dcbc6a3a15f86b1359ea2d5909db7f652e252cf3c`.
+- **Contiguous corruption signature (`28` members, `272/285` readable train JPGs):**
+  - Region 1: `offset 451,023,119 – 475,410,866` (`15` members: `IMG_0169.npy` .. `IMG_0183.npy`)
+  - Region 2: `offset 905,582,856 – 927,189,642` (`13` members: `IMG_9904.npy` .. `IMG_9912.npy`)
+  - Two ~25 MB regions spaced ~454 MB apart is consistent with resumed/chunked download corruption. Per integrity rules, `public_sources/zafar/` was **not** staged and auxiliary segmentation preparation remains **blocked** until a hash-verified copy arrives.
 - **3 non-target cultivars in `cnn_dataset/` (`12,999` JPGs):** `1509` (`3,000` train / `300` val / `383` test), `IRRI-6` (`3,000` train / `300` val / `614` test), `Super White` (`3,000` train / `300` val / `2,102` test). **Do NOT map into the 5 supported classes.**
 - **Genuine YOLOv8 instance-segmentation polygons in `yolo_dataset/`:** `285` train + `80` valid + `42` test = `407` label `.txt` files (sample test tray `IMG_0020`: `61` kernel polygon instances, `22–26` normalized coords each).
-- **Corruption blocking staging:** `28` members under `yolo_dataset/train/images/` (`IMG_0169...` through `IMG_9906...`) failed CRC-32 or header magic checks. Re-download a clean copy of `Rice Grain Dataset.zip` from `https://data.mendeley.com/datasets/jcgmmpbv6g/1`, verify SHA-256 `c85e586c2a7c4046a508a49dcbc6a3a15f86b1359ea2d5909db7f652e252cf3c` locally, then replace the Drive copy and re-run `import_mendeley_manual.py`.
+
+#### Deduplicated Sethy Auxiliary Unknown-Rice Output (`deduplicate_sethy.py`)
+
+Staged cleanly into `machine-learning/data/public_sources/sethy_dedup_unknown/` (`role: auxiliary_unknown_rice_only`, `field_split_eligible: false`, excluded `74,703` Köklü SHA-256 hashes):
+- `Jhili`: **`102`** retained (`14,856` internal dups, `42` `< 96 px`)
+- `Massori`: **`5`** retained (`14,724` internal dups, `271` `< 96 px`)
+- `SonaMasoori`: **`8`** retained (`14,944` internal dups, `48` `< 96 px`)
+- Total: **`115` unique `>= 96 px` unknown-rice images** with full `source_file_sha256` and `decoded_pixel_sha256` provenance (`manifest_auxiliary_unknown.csv`, `dedup_report.json`). Note: dark background (`border_mean ≈ 5–9`); apply split-isolated background randomization before auxiliary evaluation.
+
 
 
 ### B. Locally Acquired Open-Access Archives & Files (`machine-learning/data/raw_downloads/`, Gitignored)
