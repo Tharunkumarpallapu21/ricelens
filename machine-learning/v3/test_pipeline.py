@@ -235,5 +235,16 @@ def test_field_readiness_detects_bg_shortcut_and_near_dup(tmp_path):
     assert res["cross_split_near_duplicates_sampled"] >= 1
     assert res["ready_for_field_evaluation"] is False
 
+def test_mendeley_manual_import_checks(tmp_path):
+    from import_mendeley_manual import import_manual, stage_7z, VERIFIED_ARCHIVES
+    assert set(VERIFIED_ARCHIVES) == {"zafar-trays", "sethy-milled"}
+    bad = tmp_path / "wrong.zip"
+    bad.write_bytes(b"not the real archive")
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        import_manual("zafar-trays", bad, tmp_path / "out", verify_only=True)
+    with pytest.raises(ValueError, match="7-Zip"):
+        stage_7z("sethy-milled", bad, tmp_path / "out7z", "0" * 64)
+
+
 
 

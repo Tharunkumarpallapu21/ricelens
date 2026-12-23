@@ -1,0 +1,66 @@
+# RiceLens v3 — Dataset Audit, Provenance & GPU Readiness Report
+
+Date: 2026-12-23
+Branch: `feat/ricelens-v3-field-recognition` (base commit: `ffc2d1b`, PR #2)
+Target Scope: **5 supported rice classes** (`Arborio`, `Basmati`, `Ipsala`, `Jasmine`, `Karacadag`).
+
+> **GPU & Field Status:** Current VM has **no NVIDIA GPU** (`4 vCPU Intel Xeon @ 2.00 GHz`, `15 GiB RAM`, `85 GiB` free disk). **Zero GPU training runs have occurred**, and **zero genuine smartphone field photographs** have been collected yet. Therefore, no production acceptance gate is marked passed and `public/models/` remains unchanged.
+
+## 1. Complete Dataset Inventory, Licenses & SHA-256 Provenance
+
+### A. Blocked Publisher Archives (Manual Browser Download Required — Do Not Bypass)
+
+| Source Key | DOI | Filename | Expected Bytes | Publisher SHA-256 | License | Status |
+|---|---|---|---:|---|---|---|
+| `zafar-trays` | `10.17632/jcgmmpbv6g.1` | `Rice Grain Dataset.zip` | `1,360,552,792` | `c85e586c2a7c4046a508a49dcbc6a3a15f86b1359ea2d5909db7f652e252cf3c` | CC BY 4.0 | Cloudflare `HTTP 403` (`cf-mitigated: challenge`); see `MENDELEY_MANUAL_IMPORT.md` |
+| `sethy-milled` | `10.17632/c5y6gjwdzh.1` | `Milled Rice Dataset.7z` | `159,586,235` | `5bcd7098c40673b41656519d3123b4f44dd406bea6265d346af4580378e80dd5` | CC BY 4.0 | Cloudflare `HTTP 403` (`cf-mitigated: challenge`); **7-Zip `.7z`**, see `MENDELEY_MANUAL_IMPORT.md` |
+
+### B. Locally Acquired Open-Access Archives & Files (`machine-learning/data/raw_downloads/`, Gitignored)
+
+| File / Folder | Upstream Source | License | Bytes / Files | Verified SHA-256 | Role |
+|---|---|---|---:|---|---|
+| `rice-image-dataset.zip` | `nateraw/rice-image-dataset` (Köklü et al., 2021) | Verify original terms (HF tagged `cc0-1.0`) | `230,059,472` B (`75,000` JPGs) | `560b0934c38675b241e871c13032aa44871cf122c62dc51f349c741a677ed14d` | Auxiliary 5-class lab rice (`15k`/class, black bg) |
+| `kashmiri/` | `darrayes/Kashmiri-Rice-Seeds` | CC BY 4.0 | `500` PNGs (`100`/cultivar) | Per-image hash in manifest | Auxiliary unknown rice (`Jehlum`, `Mushkibudji`, `SR-1`, `SR-2`, `SR-4`) |
+| `vietnamese_rice.parquet` | `InriaXagriscienceFM/t_rice_vietnamese_rice_variety_classification` | CC BY 4.0 | `19,435,413` B (`49` imgs) | `08685d76478281780ed3375c63094c73d65e74a9d482b5c694ddede47e7fb164` | **NEW** auxiliary unknown rice (`Bac Thinh`: 18, `Gao Campuchia`: 14, `Tam thom`: 17) |
+| `wheat_seed_train.parquet` | `Project-AgML/wheat_seed_variety_classification` | CC BY 4.0 | `31,104,631` B (`1,124` imgs) | `04ae3cc91b52e155d01246f9c98dba69d2be5d0405fca4fcce2ae067051fb61f` | Hard `non_rice` cereal (`Akbar-19`, `Dilkash-20`, `Urooj-22`) |
+| `pea_seed_train.parquet` | `Project-AgML/pea_seed_viability_classification` | CC BY 4.0 | `270,022,669` B (`3,000` imgs) | `231692592f6e9f7bc74312eb4baf5b9a17ecb65e2156c298f01e56c4c65413f7` | Hard `non_rice` pulses (official train vs independent test) |
+| `pulses_bd.parquet` | `InriaXagriscienceFM/seven_major_pulses_of_bangladesh_d_unlabeled` | CC BY 4.0 | `179,033,901` B (`2,956` imgs) | `ad3ed29854740b7232fb1b83c3d387edacb87cf9d0d7873cce04944cb56c74bc` | **NEW** 16 pulse classes (`Red Lentils`, `Chickpea`, `Pigeon Pea`, `Black/Green/Horse Gram`, `Kidney/Hyacinth Bean`, `Peas`, etc.) |
+| `coffee_beans/` | `SamruddhK/coffee-bean-grading-dataset` | MIT | `180` JPGs sampled | Per-image hash in manifest | Hard `non_rice` coffee seeds |
+| `hands_rps/` | `Xuban/rock-paper-scissors-room` | CC BY 4.0 | `180` JPGs sampled | Per-image hash in manifest | Empty human hands (shared in positive backgrounds + negatives) |
+| `beans_{train,val,test}.zip` | `AI-Lab-Makerere/beans` | MIT | `17.7M / 143.8M / 18.5M` B | `ca67b15d...` / `284fe845...` / `90b7aa1c...` | Natural plant leaves (`non_rice`, official splits) |
+| `cc0_textures_1k.parquet` | `dream-textures/textures-color-1k` | CC0-1.0 | `58,351,352` B (`1,426` tex) | `a42fa73e3fa8bff4ce2051edb92d85f847e05edd46572f9711c6cb40be9fc951` | Split-isolated surface textures (wood, stone, sand, gravel, fabric, tile, metal, marble, floor, dirt) |
+| `ceramic/` | `JayLL13/ceramic-pattern-dataset` | CC BY 4.0 | `120` PNGs sampled | Per-image hash in manifest | Ceramic patterns (shared in positive backgrounds + negatives) |
+
+### C. Duplicate Mirror & Additional Open-License Findings
+- **Duplicate Mirror Flagged (NOT independent data):** `InriaXagriscienceFM/rice_grain_varieties_classification` (`cc0-1.0`, `75,000` images across the exact 5 Köklü classes) is almost certainly a mirror of Köklü et al. (2021) — do not mix with `nateraw/rice-image-dataset` without full decoded SHA-256 deduplication.
+- **Additional Open Unknown Rice Pools Discovered (not yet downloaded):** `Project-AgML/rice_variety_classification_bangladesh` (`cc-by-4.0`, 38 cultivars) and `Project-AgML/rice_grain_variety_classification` (`cc-by-4.0`, 20 cultivars; exclude `Bashmoti` to avoid confusion with `Basmati`).
+- **Still Missing Clean Open-License Image Categories (Manual Field Capture Required):**
+  1. Single-grain **barley** / **oats** (no clean non-restricted single-grain image set found on HF/Zenodo).
+  2. Real **empty bowls and plates** (household dishware; HF hits were robot-arm video sets, not clean still photos).
+  3. **Consented human faces** (excluded until explicit consent collection).
+  4. **Genuine smartphone field photos** of all 5 supported rice varieties with human-annotated binary masks.
+
+## 2. Staged Manifests & Strict Separation
+
+| Manifest | Manifest SHA-256 | Scope Flag | Human Masks | Synthetic BG | Images (`train / val / test`) | `background_shortcut_warning` | `ready_for_field_evaluation` |
+|---|---|---|---|---|---:|---|---|
+| `controlled_bench_v3/manifest.csv` | `40fe7ad262474b5e...` | `controlled_domain_auxiliary_only` | `false` | `false` | `2,520` (`1,550 / 490 / 480`) | **`true`** (`gap = 109.29`) | **`false`** |
+| `bg_corrected_bench_v3/manifest.csv` | `ca0fcb9c62175e32...` | `bg_corrected_synthetic_auxiliary_only` | `false` | `true` | `1,350` (`640 / 330 / 380`) | `false` (`gap = 24.64`) | **`false`** (synthetic + dHash collisions) |
+
+- `intake.py` was **strictly NOT used** to stamp automated Otsu masks or synthetic composites as `reviewed=yes`. Genuine field data goes solely through `machine-learning/data/field_raw/ → intake.py → machine-learning/data/field_v1/`.
+- `ricelens_v3_train.ipynb` enforces `BENCHMARK_MODE == 'field'` refusal if `benchmark_report.json` reports `synthetic_background_composited: true` or `human_annotated_masks: false`.
+
+## 3. Failed Acceptance Gates & Remaining Blockers
+
+From the latest measured CPU auxiliary run (`ffc2d1b`, 4 epochs on `bg_corrected_bench_v3`, failed closed as required):
+- `FAR = 0.450 > 0.050` (**FAIL**)
+- `FRR = 0.143 > 0.100` (**FAIL**)
+- `unknown_correct_rej = 0.483 < 0.500` (**FAIL**)
+- `known_acc = 0.213 < 0.500` (**FAIL**)
+- `coverage = 0.340 < 0.500` (**FAIL**)
+
+**Remaining manual/external steps before GPU training & any release decision:**
+1. Manually download Zafar (`10.17632/jcgmmpbv6g.1`) and Sethy (`10.17632/c5y6gjwdzh.1`, `.7z`) in a web browser and import via `import_mendeley_manual.py` (`MENDELEY_MANUAL_IMPORT.md`).
+2. Collect and manually annotate smartphone field photos following `SMARTPHONE_FIELD_CHECKLIST.md` (`field_raw/` → `intake.py` → `check_field_readiness.py`).
+3. Run `ricelens_v3_train.ipynb` on a free GPU runtime (Colab T4 or Kaggle P100/T4) with full epochs and checkpoint recovery, verifying all six joint gates and all four outcome states (`known_rice`, `unknown_rice`, `non_rice`, `low_confidence`).
+4. Verify `MobileNetV3Small` TF.js conversion in an isolated `tensorflowjs_converter` environment and test WebGL/WASM browser latency before considering any deployment.
